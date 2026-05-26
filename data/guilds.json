@@ -1,0 +1,44 @@
+{
+  "guilds": [
+    {
+      "id": "e0cc298e06b0a1bb",
+      "name": "Kingdom Of Jerusalen",
+      "color": "#1f8ac8",
+      "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARMAAAC3CAMAAAAGjUrGAAAAqFBMVEX/////0AD/1ADyxQDtwQA4Pk3/1gCujACanaNNUl7XrgAoLjvv8PE7KADOz9J0WgDGoAB+gYqrrbKLjZSKbgD4+fn4ygAnJBrV1tlpUQC+mQAoKSz/3ACxjgB0XQCKi401IQDr6+slCwDYrwDjuQCBhI1eRgDGxsYAAAQAABBDNgBWVleqqqoYGBulgwAcJTkbAABpbnqAgIAhHQ9/YwBGTmAuOVApJh200pzhAAADVUlEQVR4nO3daVuiUACG4UTTss2yzClLW1wqtbLt//+zycTDsRdlwBFEnvsjcBKea7Kjw7K1BQAAAAAAAAAAMqi/s4x+0ru/EoNhKbrhIOndX4nLWtGJqli7THr3V+Iyn4suTxOa0IQmHpoomiiaKJoomiiaqO+5vb+Zg5+zzYbO7XutA1+P9r+f/KP/Rq1e0ru/EvtzPBesJoXneZslvfux2ptpspf07qwFmiiaKJqobDbZr3tuZG1Qkxtr9Ob89em//JlqNWVtUJNmy4x+2Zxv709OG+50tHFVlbVBTapXZvTpSRy7G4uT0+n83SlFaFJypvN+mrhoQpMxmtBkgiaKJoomrpvDqXrbavJaN8vdab5vE2v0q9WkLaNTpX97feS6vpgelVP2Fh6403zfJs0Db8OyGX3hLbxN4zTfm9AXi445ZscsM9N83ybehH7O6FT+GnlvIv7MW4t/k5Izd2R631poojLeZLRtezr7WRhPk7OnmdceJXH4vnYreU/hLdYmbwXrtSu7SRy+r907609D7TzWJuc167Xv1qhJ2TqA2JtYP7K89k0a3vmt1n6bU14DmhQXDXYa6WzSqRj3Zn3BW/i+aB5bffc2NOude29hJ41NDkfHrvaH9Xnnsz1dfNydjPZt0jVbtT+tzzsfZvTo8Ge7dDWxrPBzMU1o4qIJTcZoQpMJmtBkLLhJ4/eE3hLcpPhrQm9Jb5NO5WKich3+/JPqkRnd2Zwm9WZ1qtmV0UFNutbo+u+VqW2y2FLns9FE0UTRRNFEpaTJV8jRy50z/JWKJr3tcB5mmjyEHN1LQ5NcPqxc7j+NXt8myaGJoomiiaKJoomiiaKJoomiiaKJWt8mfN4Z43Ox4vsTxfdsiiaKJoomiiaK/y9WnFegOP9EcZ6SoomiiaKJoomiiaKJooniOi8V8XrARddINjfyekCuG/Vrku3ri7kOXXC/AsV9Lf5Rxu9/4osmiiaK+24p7s+muI/fQtzvUdFE0UTRRNFE0UTRRNFE8bwMxXNVFM/fCSubz2lajCaKJoomKstNeN6o4rm0iucXK55zrWiiaKJoomiiaKJoomiiaKJoor7n9k5Umzq3HwxL0Q0HSe/+SvR3lrE539gDAAAAAAAAAIAQ/gJnjMh8JRawOQAAAABJRU5ErkJggg==",
+      "creator": "Thomas",
+      "created_at": 1779424797.7801826,
+      "last_modified": 1779687936.2852418,
+      "members": [
+        {
+          "username": "Avrillen",
+          "token": 99,
+          "role": "Senior",
+          "joined_at": 1779424797.7801826
+        },
+        {
+          "username": "Thomas",
+          "token": 100,
+          "role": "Leader",
+          "joined_at": 1779636673.1452343
+        }
+      ],
+      "roles": [
+        {
+          "name": "Leader",
+          "min_token": 100,
+          "color": "#1f8ac8"
+        },
+        {
+          "name": "Senior",
+          "min_token": 50,
+          "color": "#FFB300"
+        },
+        {
+          "name": "Member",
+          "min_token": 0,
+          "color": "#888888"
+        }
+      ]
+    }
+  ]
+}
