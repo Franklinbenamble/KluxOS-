@@ -1,0 +1,24 @@
+Klux Chat UI — Frutiger Aero asset credits
+===========================================
+
+All sprite/wallpaper assets in this folder were generated locally as SVG
+during the UI refresh, not downloaded from external sources. Each file
+combines public CSS gradient techniques (radial / linear gradients,
+opacity stops, Gaussian blur) with no copyrighted source material.
+
+Files:
+  wallpaper-aero.svg   — sky / sun / cloud / water composite
+  bubble.svg           — translucent water-droplet sprite
+  lens-flare.svg       — radial specular flare for icon gloss
+  fish.svg             — silhouette fish for ambient swim animation
+  glass-orb.svg        — glassy boot orb (used in titles / branding)
+
+License: these generated assets are released by the project authors
+under CC0 (public domain). Reuse them freely.
+
+Generation history:
+  An initial attempt to download a Wikimedia Commons sky photograph
+  was abandoned because Wikimedia's Special:FilePath endpoint returned
+  HTML error pages for the file names we tried. Generated SVG turned
+  out to be a better fit anyway — resolution-independent, no licensing
+  fragility, ~4 KB each.

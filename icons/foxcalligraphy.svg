@@ -1,0 +1,28 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Background plate -->
+  <rect x="3" y="3" width="42" height="42" rx="4" fill="#FFFFFF" stroke="#0A4486" stroke-width="2"/>
+  <!-- Calligraphy pen nib (diagonal) -->
+  <rect x="8"  y="36" width="3" height="3" fill="#3A1F08"/>
+  <rect x="10" y="34" width="3" height="3" fill="#5A2E0A"/>
+  <rect x="12" y="32" width="3" height="3" fill="#A0522D"/>
+  <rect x="14" y="30" width="3" height="3" fill="#A0522D"/>
+  <rect x="16" y="28" width="3" height="3" fill="#C0C0C0"/>
+  <rect x="18" y="26" width="3" height="3" fill="#E0E0E0"/>
+  <rect x="20" y="24" width="3" height="3" fill="#1F1F1F"/>
+  <rect x="22" y="22" width="3" height="3" fill="#1F1F1F"/>
+  <!-- Ink trail -->
+  <rect x="6"  y="38" width="4" height="2" fill="#1F70CC"/>
+  <rect x="3"  y="40" width="3" height="2" fill="#1F70CC" opacity="0.7"/>
+  <!-- Tiny fox head top-right -->
+  <rect x="29" y="9"  width="11" height="9" fill="#E25C1A"/>
+  <rect x="28" y="11" width="1" height="5" fill="#E25C1A"/>
+  <rect x="40" y="11" width="1" height="5" fill="#E25C1A"/>
+  <rect x="29" y="7"  width="3" height="2" fill="#E25C1A"/>
+  <rect x="37" y="7"  width="3" height="2" fill="#E25C1A"/>
+  <rect x="32" y="13" width="2" height="2" fill="#000"/>
+  <rect x="35" y="13" width="2" height="2" fill="#000"/>
+  <rect x="34" y="16" width="1" height="1" fill="#000"/>
+  <!-- White fox cheeks -->
+  <rect x="29" y="16" width="2" height="2" fill="#FFFFFF"/>
+  <rect x="38" y="16" width="2" height="2" fill="#FFFFFF"/>
+</svg>

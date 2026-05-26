@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KluxOS Settings</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds settings-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window settings-window maximized">
+  <div class="title-bar">
+    <span class="title-text">&#9881; KluxOS Settings &mdash; Frutiger Aero edition</span>
+  </div>
+  <div class="window-body settings-bodybox">
+    <div class="settings-sidebar">
+      <button class="settings-tab active" data-tab="wallpaper" onclick="stSwitch('wallpaper')">
+        <span class="settings-tab-icon">&#127748;</span> Wallpaper
+      </button>
+      <button class="settings-tab" data-tab="taskbar" onclick="stSwitch('taskbar')">
+        <span class="settings-tab-icon">&#9646;</span> Taskbar
+      </button>
+      <button class="settings-tab" data-tab="icons" onclick="stSwitch('icons')">
+        <span class="settings-tab-icon">&#10070;</span> Icons
+      </button>
+    </div>
+
+    <div class="settings-main">
+      <!-- ===== Wallpaper tab ===== -->
+      <div class="settings-pane active" id="settings-pane-wallpaper">
+        <h2 class="settings-h">Wallpaper</h2>
+        <div class="settings-row">
+          <label>Image URL or data:</label>
+          <input id="st-wp-url" class="input" placeholder="https://… or /uploads/…  (leave empty for the default Aero sky)">
+        </div>
+        <div class="settings-row">
+          <label>Or pick a file:</label>
+          <input id="st-wp-file" type="file" accept="image/*">
+        </div>
+        <div class="settings-row">
+          <label>Fit:</label>
+          <div class="settings-segmented" id="st-wp-fit-row">
+            <button data-fit="cover">Fill</button>
+            <button data-fit="contain">Fit</button>
+            <button data-fit="stretch">Stretch</button>
+            <button data-fit="center">Center</button>
+            <button data-fit="tile">Tile</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label>Nausea mode:</label>
+          <label class="settings-toggle">
+            <input type="checkbox" id="st-wp-nausea" onchange="stApplyWallpaper()">
+            <span>warp + wobble the wallpaper (use sparingly)</span>
+          </label>
+        </div>
+        <div class="settings-row">
+          <label>Ambient layer:</label>
+          <label class="settings-toggle">
+            <input type="checkbox" id="st-wp-ambient" onchange="stApplyAmbient()">
+            <span>bubbles + fish floating over the desktop &nbsp;<span class="subtle">(off by default for new accounts)</span></span>
+          </label>
+        </div>
+        <div class="settings-row">
+          <label>Preview:</label>
+          <div class="settings-preview" id="st-wp-preview">
+            <div class="settings-preview-screen">
+              <div class="settings-preview-wp" id="st-wp-preview-wp"></div>
+              <div class="settings-preview-icons">
+                <div class="settings-preview-icon"></div>
+                <div class="settings-preview-icon"></div>
+                <div class="settings-preview-icon"></div>
+                <div class="settings-preview-icon"></div>
+              </div>
+              <div class="settings-preview-taskbar" id="st-wp-preview-tb">
+                <span class="settings-preview-start"></span>
+              </div>
+            </div>
+            <div class="settings-preview-hint">Preview updates as you change settings.</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="stApplyWallpaper()">Apply</button>
+          <button class="btn" onclick="stResetWallpaper()">Reset to default Aero sky</button>
+        </div>
+      </div>
+
+      <!-- ===== Taskbar tab ===== -->
+      <div class="settings-pane" id="settings-pane-taskbar" style="display:none">
+        <h2 class="settings-h">Taskbar</h2>
+        <div class="settings-row">
+          <label>Position:</label>
+          <div class="settings-segmented" id="st-tb-pos-row">
+            <button data-pos="top">Top</button>
+            <button data-pos="bottom">Bottom</button>
+            <button data-pos="left">Left</button>
+            <button data-pos="right">Right</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <label>Accent color:</label>
+          <input type="color" id="st-tb-color" onchange="stApplyTaskbar()">
+          <button class="btn small" onclick="stTaskbarColorClear()">Clear</button>
+        </div>
+        <div class="settings-row">
+          <label>Motion:</label>
+          <div class="settings-segmented" id="st-tb-motion-row">
+            <button data-motion="none">None</button>
+            <button data-motion="wiggle">Wiggle</button>
+            <button data-motion="dance">Dance</button>
+          </div>
+        </div>
+        <div class="settings-row subtle">
+          The taskbar position, accent color, and motion all persist across reboots.
+          (Position default for new accounts is <b>Top</b> — set by the dev.)
+        </div>
+      </div>
+
+      <!-- ===== Icons tab ===== -->
+      <div class="settings-pane" id="settings-pane-icons" style="display:none">
+        <h2 class="settings-h">Icon theme</h2>
+        <div class="settings-row">
+          <label>Theme:</label>
+          <div class="settings-themegrid" id="st-icon-themegrid">
+            <button data-theme="bubble">
+              <div class="theme-swatch theme-bubble"></div>
+              <div>Bubble</div>
+            </button>
+            <button data-theme="cute-worm">
+              <div class="theme-swatch theme-cute-worm"></div>
+              <div>Cute worm</div>
+            </button>
+            <button data-theme="gothic">
+              <div class="theme-swatch theme-gothic"></div>
+              <div>Gothic</div>
+            </button>
+            <button data-theme="love">
+              <div class="theme-swatch theme-love"></div>
+              <div>Love</div>
+            </button>
+            <button data-theme="christmas">
+              <div class="theme-swatch theme-christmas"></div>
+              <div>Christmas</div>
+            </button>
+          </div>
+        </div>
+        <div class="settings-row subtle">
+          The theme tints every desktop icon and overlays a small decoration in
+          the corner. The Frutiger Aero bubble gloss is the default (and the
+          fix for the overlay misalignment is now applied to every theme).
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="settings.js"></script>
+</body>
+</html>

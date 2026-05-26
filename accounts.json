@@ -1,0 +1,37 @@
+{
+  "accounts": [
+    {
+      "username": "Avrillen",
+      "password": "f4b1484d5712b5d91242f6e30aaa8d74$6c49ea95e475809c29a6f24ec93d5c0dba219e78aa621c25ee189a0d014280d6",
+      "bio": "Developer of Klux Chat Y2K",
+      "avatar": "/uploads/1779694645988-e830c1.jpg",
+      "role": "dev",
+      "status": "online",
+      "createdAt": "2026-05-22T11:37:56",
+      "last_modified": 1779694646.42948,
+      "guildJoinRequestsIn": [],
+      "flag": "FR"
+    },
+    {
+      "username": "Thomas",
+      "password": "7c66f590191c822788ef422ff0a146b9$a2957b1918f9d5e0dccb6e9f5b7f7cb77c71f18dc4e710f8299103608939a6d0",
+      "bio": "If you are trully \"Thomas\" your'e username are borrowed  by the Dev",
+      "avatar": "/uploads/1779634586527-741379.jpg",
+      "role": "user",
+      "status": "online",
+      "createdAt": "2026-05-22T18:25:56",
+      "last_modified": 1779694867.796725,
+      "flag": "CA",
+      "os_ban": {
+        "banned": true,
+        "by": "Avrillen",
+        "by_role": "dev",
+        "reason": "suck name",
+        "ts": 1779694867.7967181,
+        "banned_id": 1
+      },
+      "os_timeout": null
+    }
+  ],
+  "next_banned_id": 2
+}

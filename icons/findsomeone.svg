@@ -1,0 +1,20 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fsBg" cx="30%" cy="25%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#A8E6CF"/>
+      <stop offset="75%" stop-color="#36C56F"/>
+      <stop offset="100%" stop-color="#1B6E40"/>
+    </radialGradient>
+  </defs>
+  <!-- backing disc -->
+  <circle cx="20" cy="22" r="14" fill="url(#fsBg)" stroke="#0E4A28" stroke-width="2"/>
+  <!-- top highlight -->
+  <ellipse cx="16" cy="15" rx="6" ry="3" fill="#FFFFFF" opacity="0.7"/>
+  <!-- person silhouette inside -->
+  <circle cx="20" cy="18" r="3.5" fill="#FFD2A0" stroke="#0E4A28" stroke-width="0.7"/>
+  <path d="M13 30 Q16 24 20 24 Q24 24 27 30 Z" fill="#1F70CC" stroke="#0E4A28" stroke-width="0.7"/>
+  <!-- magnifying glass handle -->
+  <line x1="33" y1="33" x2="44" y2="44" stroke="#1F4F94" stroke-width="4" stroke-linecap="round"/>
+  <line x1="33" y1="33" x2="44" y2="44" stroke="#7DB5F0" stroke-width="2" stroke-linecap="round"/>
+</svg>

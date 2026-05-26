@@ -1,0 +1,735 @@
+// =====================================================================
+// KluxOS — desktop / window manager / taskbar / wallpaper / context menus
+// =====================================================================
+
+const KOS = {
+  windows: [],            // open windows
+  nextZ: 100,
+  dragState: null,
+};
+
+function el(id) { return document.getElementById(id); }
+
+// ---------- Wallpaper ----------
+function loadWallpaper() {
+  const url = localStorage.getItem('kosWallpaperUrl') || '';
+  applyWallpaperUrl(url);
+}
+function applyWallpaperUrl(url) {
+  const w = el('kos-wallpaper');
+  if (!url) { w.style.backgroundImage = ''; w.classList.remove('has-image'); return; }
+  w.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
+  w.classList.add('has-image');
+}
+function openWallpaperDialog() {
+  el('wp-url').value = localStorage.getItem('kosWallpaperUrl') || '';
+  el('wp-msg').textContent = '';
+  document.body.appendChild(el('wallpaper-dialog'));
+  el('wallpaper-dialog').style.display = 'flex';
+}
+function closeWallpaperDialog() { el('wallpaper-dialog').style.d
+				  isplay = 'none'; }
+async function applyWallpaper() {
+  let url = (el('wp-url').value || '').trim();
+  const file = el('wp-file').files[0];
+  el('wp-msg').textContent = '';
+  if (file) {
+    if (file.size > 10_000_000) { el('wp-msg').textContent = 'File too large (max 10 MB)'; return; }
+    el('wp-msg').textContent = 'Reading file…';
+    url = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(new Error('read failed'));
+      fr.readAsDataURL(file);
+    });
+  }
+  if (!url) { el('wp-msg').textContent = 'Paste a URL or pick a file.'; return; }
+  localStorage.setItem('kosWallpaperUrl', url);
+  applyWallpaperUrl(url);
+  el('wp-msg').textContent = 'Applied!';
+  setTimeout(closeWallpaperDialog, 400);
+}
+function resetWallpaper() {
+  localStorage.removeItem('kosWallpaperUrl');
+  applyWallpaperUrl('');
+  closeWallpaperDialog();
+}
+
+// ---------- Right-click context menus ----------
+function closeAllCtxMenus() {
+  document.querySelectorAll('.kos-ctxmenu').forEach(m => m.style.display = 'none');
+}
+function showCtxMenu(menuId, x, y) {
+  closeAllCtxMenus();
+  const m = el(menuId);
+  document.body.appendChild(m);
+  m.style.display = 'block';
+  // Clamp to viewport
+  const rect = m.getBoundingClientRect();
+  const maxX = window.innerWidth - rect.width - 4;
+  const maxY = window.innerHeight - rect.height - 4;
+  m.style.left = Math.min(x, maxX) + 'px';
+  m.style.top = Math.min(y, maxY) + 'px';
+}
+document.addEventListener('contextmenu', (ev) => {
+  // Right-click on bare desktop → wallpaper menu
+  const inWindow = ev.target.closest('.kos-window');
+  const inTaskbar = ev.target.closest('.kos-taskbar');
+  const inIcon = ev.target.closest('.kos-icon');
+  if (inWindow || inTaskbar || inIcon) return;
+  ev.preventDefault();
+  showCtxMenu('kos-ctx-desktop', ev.clientX, ev.clientY);
+});
+function openTaskbarMenu(ev) {
+  el('kos-ctx-hide').textContent = el('kos-taskbar').classList.contains('hidden') ? 'Show taskbar' : 'Hide taskbar';
+  showCtxMenu('kos-ctx-taskbar', ev.clientX, ev.clientY);
+}
+document.addEventListener('click', () => closeAllCtxMenus());
+
+// ---------- Taskbar position / hide ----------
+function setTaskbarPos(pos) {
+  if (!['bottom', 'top', 'left', 'right'].includes(pos)) pos = 'bottom';
+  el('kos-taskbar').dataset.pos = pos;
+  // Mirror on body so we can offset the icon area too
+  document.body.dataset.taskbarPos = pos;
+  localStorage.setItem('kosTaskbarPos', pos);
+}
+function toggleTaskbarHide() {
+  const tb = el('kos-taskbar');
+  const peek = el('kos-taskbar-peek');
+  const hidden = tb.classList.toggle('hidden');
+  localStorage.setItem('kosTaskbarHidden', hidden ? '1' : '0');
+  peek.style.display = hidden ? '' : 'none';
+}
+function showTaskbar() {
+  el('kos-taskbar').classList.remove('hidden');
+  el('kos-taskbar-peek').style.display = 'none';
+  localStorage.setItem('kosTaskbarHidden', '0');
+}
+function restoreTaskbarPrefs() {
+  setTaskbarPos(localStorage.getItem('kosTaskbarPos') || 'bottom');
+  if (localStorage.getItem('kosTaskbarHidden') === '1') {
+    el('kos-taskbar').classList.add('hidden');
+    el('kos-taskbar-peek').style.display = '';
+  }
+}
+
+// ---------- Clock + Date ----------
+const _kosDayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function tickClock() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const day = _kosDayNames[d.getDay()];
+  const dt = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  const cl = el('kos-clock');
+  if (cl) cl.innerHTML = `<div class="kos-clock-time">${hh}:${mm}</div><div class="kos-clock-date">${day} ${dt}</div>`;
+}
+
+// ---------- Draggable desktop icons ----------
+function loadIconPositions() {
+  let pos = {};
+  try { pos = JSON.parse(localStorage.getItem('kosIconPositions') || '{}'); } catch (e) {}
+  document.querySelectorAll('.kos-icon').forEach((icon) => {
+    const id = icon.id || icon.dataset.app;
+    if (!id || !pos[id]) return;
+    icon.style.position = 'fixed';
+    icon.style.left = pos[id].left;
+    icon.style.top  = pos[id].top;
+  });
+}
+function saveIconPosition(icon) {
+  const id = icon.id || icon.dataset.app;
+  if (!id) return;
+  let pos = {};
+  try { pos = JSON.parse(localStorage.getItem('kosIconPositions') || '{}'); } catch (e) {}
+  pos[id] = { left: icon.style.left, top: icon.style.top };
+  localStorage.setItem('kosIconPositions', JSON.stringify(pos));
+}
+function makeIconDraggable(icon) {
+  let st = null;
+  icon.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const r = icon.getBoundingClientRect();
+    st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false };
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.moved && (Math.abs(dx) + Math.abs(dy) > 4)) {
+      st.moved = true;
+      icon.style.position = 'fixed';
+      icon.style.zIndex = '4';
+    }
+    if (st.moved) {
+      icon.style.left = (st.l + dx) + 'px';
+      icon.style.top  = (st.t + dy) + 'px';
+    }
+  });
+  document.addEventListener('mouseup', () => {
+    if (st && st.moved) {
+      saveIconPosition(icon);
+      // Suppress the dblclick that fires immediately after drag-release
+      icon._dragJustEnded = true;
+      setTimeout(() => { icon._dragJustEnded = false; }, 200);
+    }
+    st = null;
+  });
+}
+function installIconDragging() {
+  document.querySelectorAll('.kos-icon').forEach(makeIconDraggable);
+  loadIconPositions();
+}
+
+// ---------- Window manager ----------
+function spawnWindow({ title, url, w, h, icon }) {
+  // If already open, just focus
+  const existing = KOS.windows.find(win => win.url === url);
+  if (existing) { focusWindow(existing.id); return existing; }
+
+  const id = 'kw-' + Math.random().toString(36).slice(2, 9);
+  const wrap = document.createElement('div');
+  wrap.className = 'kos-window';
+  wrap.id = id;
+  wrap.style.width = (w || 900) + 'px';
+  wrap.style.height = (h || 640) + 'px';
+  wrap.style.left = (60 + KOS.windows.length * 32) + 'px';
+  wrap.style.top  = (60 + KOS.windows.length * 32) + 'px';
+  wrap.style.zIndex = ++KOS.nextZ;
+  wrap.innerHTML = `
+    <div class="kos-window-titlebar" data-drag>
+      <span class="kos-window-icon">${icon || '&#9786;'}</span>
+      <span class="kos-window-title">${title || 'Window'}</span>
+      <div class="kos-window-buttons">
+        <button class="kos-window-btn" title="Minimize" onclick="event.stopPropagation(); minimizeKw('${id}')">_</button>
+        <button class="kos-window-btn" title="Maximize" onclick="event.stopPropagation(); maximizeKw('${id}')">&#x25A1;</button>
+        <button class="kos-window-btn close" title="Close" onclick="event.stopPropagation(); closeKw('${id}')">&#10005;</button>
+      </div>
+    </div>
+    <iframe class="kos-window-iframe" src="${url}" allow="microphone; camera; clipboard-write; clipboard-read; autoplay"></iframe>
+    <div class="kos-window-resize"></div>
+  `;
+  el('kos-windows').appendChild(wrap);
+
+  const winState = { id, url, title, taskbarBtn: null, maximized: false, prevRect: null };
+  KOS.windows.push(winState);
+
+  // Add taskbar button
+  const btn = document.createElement('button');
+  btn.className = 'kos-task-btn active';
+  btn.innerHTML = `<span class="kos-task-btn-icon">${icon || '&#9786;'}</span><span>${title}</span>`;
+  btn.onclick = () => {
+    if (wrap.classList.contains('minimized')) {
+      wrap.classList.remove('minimized');
+      focusWindow(id);
+    } else if (wrap.style.zIndex == KOS.nextZ) {
+      // already on top — minimize
+      wrap.classList.add('minimized');
+      btn.classList.remove('active');
+    } else {
+      focusWindow(id);
+    }
+  };
+  el('kos-tasklist').appendChild(btn);
+  winState.taskbarBtn = btn;
+
+  // Click-to-focus
+  wrap.addEventListener('mousedown', () => focusWindow(id), true);
+  // Drag from titlebar
+  const bar = wrap.querySelector('.kos-window-titlebar');
+  bar.addEventListener('mousedown', (ev) => startDrag(ev, wrap));
+  bar.addEventListener('dblclick', () => maximizeKw(id));
+
+  focusWindow(id);
+  return winState;
+}
+
+function focusWindow(id) {
+  const wrap = el(id);
+  if (!wrap) return;
+  wrap.classList.remove('minimized');
+  wrap.style.zIndex = ++KOS.nextZ;
+  KOS.windows.forEach(w => {
+    if (w.taskbarBtn) w.taskbarBtn.classList.toggle('active', w.id === id);
+  });
+}
+
+function minimizeKw(id) {
+  const wrap = el(id);
+  if (!wrap) return;
+  wrap.classList.add('minimized');
+  const w = KOS.windows.find(x => x.id === id);
+  if (w && w.taskbarBtn) w.taskbarBtn.classList.remove('active');
+}
+function maximizeKw(id) {
+  const wrap = el(id);
+  if (!wrap) return;
+  const w = KOS.windows.find(x => x.id === id);
+  if (wrap.classList.contains('maxed')) {
+    wrap.classList.remove('maxed');
+    if (w && w.prevRect) {
+      wrap.style.left = w.prevRect.left;
+      wrap.style.top  = w.prevRect.top;
+      wrap.style.width  = w.prevRect.width;
+      wrap.style.height = w.prevRect.height;
+    }
+  } else {
+    if (w) w.prevRect = {
+      left: wrap.style.left, top: wrap.style.top,
+      width: wrap.style.width, height: wrap.style.height,
+    };
+    wrap.classList.add('maxed');
+  }
+}
+function closeKw(id) {
+  const wrap = el(id);
+  if (!wrap) return;
+  const idx = KOS.windows.findIndex(x => x.id === id);
+  if (idx >= 0) {
+    const w = KOS.windows[idx];
+    if (w.taskbarBtn) w.taskbarBtn.remove();
+    KOS.windows.splice(idx, 1);
+  }
+  wrap.remove();
+}
+
+function startDrag(ev, wrap) {
+  if (wrap.classList.contains('maxed')) return;
+  ev.preventDefault();
+  // Lock pointer-events on every open window iframe — otherwise the iframe
+  // captures mousemove the second the cursor crosses its bounds, and the drag
+  // judders / stops.
+  document.body.classList.add('kos-dragging');
+  const rect = wrap.getBoundingClientRect();
+  const offX = ev.clientX - rect.left;
+  const offY = ev.clientY - rect.top;
+  let pendingX = rect.left;
+  let pendingY = rect.top;
+  let rafScheduled = false;
+
+  function onMove(e) {
+    pendingX = e.clientX - offX;
+    pendingY = e.clientY - offY;
+    if (!rafScheduled) {
+      rafScheduled = true;
+      requestAnimationFrame(() => {
+        wrap.style.left = pendingX + 'px';
+        wrap.style.top  = pendingY + 'px';
+        rafScheduled = false;
+      });
+    }
+  }
+  function onUp() {
+    document.body.classList.remove('kos-dragging');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+  }
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+// ---------- App launchers ----------
+function openMessenger() {
+  closeStartMenu();
+  if (!requireSignedIn()) return;
+  spawnWindow({
+    title: 'Klux Messenger',
+    url: '/messenger.html',
+    w: 900, h: 640,
+    icon: '<img src="/icons/logo.svg" style="width:16px;height:16px;vertical-align:middle">',
+  });
+}
+function openFoxCalligraphy() {
+  closeStartMenu();
+  if (!requireSignedIn()) return;
+  spawnWindow({
+    title: 'FoxCalligraphy',
+    url: '/foxcalligraphy.html',
+    w: 760, h: 560,
+    icon: '<img src="/icons/foxcalligraphy.svg" style="width:16px;height:16px;vertical-align:middle">',
+  });
+}
+function openPessenger() {
+  closeStartMenu();
+  if (!requireSignedIn()) return;
+  spawnWindow({
+    title: 'Pessenger',
+    url: '/pessenger.html',
+    w: 980, h: 660,
+    icon: '<img src="/icons/pessenger.svg" style="width:16px;height:16px;vertical-align:middle">',
+  });
+}
+function openJuhanelius() {
+  closeStartMenu();
+  if (!requireSignedIn()) return;
+  const u = getKosUser();
+  if (!u || u.role !== 'dev') {
+    alert('JuhaneliusShell is dev-only — sign in as the developer (Avrillen).');
+    return;
+  }
+  spawnWindow({
+    title: 'JuhaneliusShell',
+    url: '/juhaneliusshell.html',
+    w: 720, h: 480,
+    icon: '<img src="/icons/juhaneliusshell.svg" style="width:16px;height:16px;vertical-align:middle">',
+  });
+}
+function openUserApp() {
+  closeStartMenu();
+  if (!requireSignedIn()) return;
+  const u = getKosUser();
+  el('ua-title-name').textContent = u.username;
+  el('ua-username').textContent = u.username;
+  el('ua-role').textContent = u.role + (u.bio ? ' · ' + u.bio.slice(0, 60) : '');
+  el('ua-bio').value = u.bio || '';
+  el('ua-avatar').src = u.avatar || _defaultAvatar(u.username);
+  if (typeof kluxFlagFromCode === 'function') {
+    el('ua-flag-preview').innerHTML = kluxFlagFromCode(u.flag);
+  }
+  el('ua-msg').textContent = '';
+  document.body.appendChild(el('user-app-dialog'));
+  el('user-app-dialog').style.display = 'flex';
+}
+function closeUserApp() { el('user-app-dialog').style.display = 'none'; }
+
+async function uaSaveBio() {
+  const u = getKosUser();
+  const bio = el('ua-bio').value.trim();
+  try {
+    const r = await fetch('/api/profile/bio', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u.username, bio })
+    });
+    const d = await r.json();
+    if (!r.ok) { el('ua-msg').textContent = d.error || 'Failed'; return; }
+    saveKosUser(d.user);
+    el('ua-msg').textContent = 'Bio saved.';
+    paintUserAppIcon();
+  } catch (e) { el('ua-msg').textContent = 'Network: ' + e.message; }
+}
+async function uaUploadAvatar() {
+  const u = getKosUser();
+  const f = el('ua-avatar-file').files[0];
+  if (!f) return;
+  if (f.size > 5_000_000) { el('ua-msg').textContent = 'File too large (max 5 MB)'; return; }
+  el('ua-msg').textContent = 'Uploading…';
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      const r = await fetch('/api/profile/avatar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u.username, avatarData: fr.result })
+      });
+      const d = await r.json();
+      if (!r.ok) { el('ua-msg').textContent = d.error || 'Failed'; return; }
+      saveKosUser(d.user);
+      el('ua-avatar').src = d.user.avatar;
+      el('ua-msg').textContent = 'Picture uploaded.';
+      paintUserAppIcon();
+    } catch (e) { el('ua-msg').textContent = 'Network: ' + e.message; }
+  };
+  fr.readAsDataURL(f);
+}
+
+function uaOpenFlagDialog() {
+  showCtxMenuOff();
+  document.body.appendChild(el('flag-dialog'));
+  el('flag-dialog').style.display = 'flex';
+  el('flag-search').value = '';
+  paintFlagList('');
+  setTimeout(() => el('flag-search').focus(), 50);
+}
+function closeFlagDialog() { el('flag-dialog').style.display = 'none'; }
+function filterFlags() { paintFlagList((el('flag-search').value || '').toLowerCase()); }
+function paintFlagList(q) {
+  const c = el('flag-list');
+  const list = (typeof KLUX_COUNTRIES === 'undefined' ? [] : KLUX_COUNTRIES);
+  const filtered = list.filter(([code, name]) =>
+    !q || code.toLowerCase().includes(q) || name.toLowerCase().includes(q));
+  c.innerHTML = filtered.map(([code, name]) =>
+    `<button class="flag-row" onclick="pickUaFlag('${code}')">
+       <span class="flag-emoji">${kluxFlagFromCode(code)}</span>
+       <span class="flag-name">${_escapeHtml(name)}</span>
+       <span class="flag-code">${code}</span>
+     </button>`).join('');
+}
+async function pickUaFlag(code) {
+  const u = getKosUser();
+  closeFlagDialog();
+  try {
+    const r = await fetch('/api/profile/flag', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u.username, flag: code === 'AQ' ? '' : code })
+    });
+    const d = await r.json();
+    if (!r.ok) { el('ua-msg').textContent = d.error || 'Failed'; return; }
+    saveKosUser(d.user);
+    el('ua-flag-preview').innerHTML = kluxFlagFromCode(d.user.flag);
+    el('ua-msg').textContent = 'Flag set.';
+  } catch (e) { el('ua-msg').textContent = 'Network: ' + e.message; }
+}
+function showCtxMenuOff() { closeAllCtxMenus(); }
+function _escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function _defaultAvatar(name) {
+  const letter = (name || '?').charAt(0).toUpperCase();
+  const hue = ([...(name||'?')].reduce((a, c) => a + c.charCodeAt(0), 0) * 37) % 360;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><defs><radialGradient id='g' cx='30%' cy='30%'>
+    <stop offset='0%' stop-color='hsl(${hue},90%,80%)'/><stop offset='100%' stop-color='hsl(${hue},80%,45%)'/>
+    </radialGradient></defs><circle cx='32' cy='32' r='30' fill='url(#g)' stroke='#1F4F94' stroke-width='2'/>
+    <text x='32' y='42' text-anchor='middle' font-family='Tahoma' font-size='28' fill='white' font-weight='bold'>${letter}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+// ---------- OS-level auth ----------
+const KOS_APPS = [
+  { id: 'messenger',       label: 'Klux Messenger',  icon: '/icons/logo.svg',           launch: openMessenger,      keywords: 'chat lan messenger im' },
+  { id: 'pessenger',       label: 'Pessenger',       icon: '/icons/pessenger.svg',      launch: openPessenger,      keywords: 'guild club community pessenger' },
+  { id: 'foxcalligraphy',  label: 'FoxCalligraphy',  icon: '/icons/foxcalligraphy.svg', launch: openFoxCalligraphy, keywords: 'font typeface' },
+  { id: 'juhaneliusshell', label: 'JuhaneliusShell', icon: '/icons/juhaneliusshell.svg',launch: openJuhanelius,     keywords: 'terminal shell dev cli', devOnly: true },
+  { id: 'user-profile',    label: 'My account',      icon: '/icons/user-app.svg',       launch: openUserApp,        keywords: 'profile account bio avatar flag' },
+];
+
+function getKosUser() {
+  try { return JSON.parse(localStorage.getItem('kluxUser') || 'null'); } catch (e) { return null; }
+}
+function saveKosUser(u) {
+  if (!u) return;
+  localStorage.setItem('kluxUser', JSON.stringify(u));
+  paintUserAppIcon();
+}
+function getKosToken() { return localStorage.getItem('kluxToken') || ''; }
+
+function requireSignedIn() {
+  const u = getKosUser();
+  if (!u) { showBootLogin(); return false; }
+  return true;
+}
+
+function paintUserAppIcon() {
+  const u = getKosUser();
+  if (!u) return;
+  el('kos-user-icon-label').textContent = u.username;
+  const img = el('kos-user-icon-img');
+  if (u.avatar) {
+    img.src = u.avatar;
+  } else {
+    img.src = '/icons/user-app.svg';
+  }
+}
+
+function showBootLogin() {
+  const dlg = el('kos-boot-login');
+  dlg.style.display = 'flex';
+  paintSavedLogins();
+  el('kbl-msg').textContent = '';
+  setTimeout(() => el('kbl-user').focus(), 60);
+}
+function hideBootLogin() { el('kos-boot-login').style.display = 'none'; }
+
+function switchBootTab(t) {
+  el('kbt-signin').classList.toggle('active', t === 'signin');
+  el('kbt-signup').classList.toggle('active', t === 'signup');
+  el('kos-boot-signin').style.display = t === 'signin' ? '' : 'none';
+  el('kos-boot-signup').style.display = t === 'signup' ? '' : 'none';
+}
+
+function rememberSavedLogin(name) {
+  if (!name) return;
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('kluxSavedLogins') || '[]'); } catch (e) {}
+  saved = saved.filter(n => n.toLowerCase() !== name.toLowerCase());
+  saved.unshift(name);
+  saved = saved.slice(0, 8);
+  localStorage.setItem('kluxSavedLogins', JSON.stringify(saved));
+}
+function getSavedLogins() {
+  try { return JSON.parse(localStorage.getItem('kluxSavedLogins') || '[]'); } catch (e) { return []; }
+}
+function paintSavedLogins() {
+  const c = el('kos-saved-logins');
+  const saved = getSavedLogins();
+  if (!saved.length) { c.innerHTML = ''; return; }
+  c.innerHTML = '<div class="kos-saved-label">Saved on this device:</div>' + saved.map(n =>
+    `<button class="kos-saved-row" onclick="el('kbl-user').value='${n.replace(/'/g,"\\'")}'; el('kbl-pass').focus()">
+       <span class="msn-logo" style="width:18px;height:18px;vertical-align:middle"></span>
+       <span>${_escapeHtml(n)}</span>
+       <button class="kos-saved-x" onclick="event.stopPropagation(); forgetSavedLogin('${n.replace(/'/g,"\\'")}')" title="Forget">&#10005;</button>
+     </button>`).join('');
+}
+function forgetSavedLogin(name) {
+  let saved = getSavedLogins().filter(n => n.toLowerCase() !== name.toLowerCase());
+  localStorage.setItem('kluxSavedLogins', JSON.stringify(saved));
+  paintSavedLogins();
+}
+
+async function doKosLogin() {
+  const username = el('kbl-user').value.trim();
+  const password = el('kbl-pass').value;
+  if (!username || !password) { el('kbl-msg').textContent = 'Fill both fields'; return; }
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const d = await r.json();
+    if (r.status === 423 && d.locked) {
+      if (!confirm(d.error + '\n\nForce sign-out the other session and continue here?')) return;
+      const r2 = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, force: true })
+      });
+      const d2 = await r2.json();
+      if (!r2.ok) { el('kbl-msg').textContent = d2.error || 'Login failed'; return; }
+      finishLogin(d2.user, d2.token);
+      return;
+    }
+    if (!r.ok) { el('kbl-msg').textContent = d.error || 'Login failed'; return; }
+    finishLogin(d.user, d.token);
+  } catch (e) { el('kbl-msg').textContent = 'Network: ' + e.message; }
+}
+async function doKosSignup() {
+  const username = el('kbs-user').value.trim();
+  const password = el('kbs-pass').value;
+  const bio = el('kbs-bio').value.trim();
+  if (!username || !password) { el('kbs-msg').textContent = 'Screen name and password required'; return; }
+  try {
+    const r = await fetch('/api/signup', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, bio })
+    });
+    const d = await r.json();
+    if (!r.ok) { el('kbs-msg').textContent = d.error || 'Signup failed'; return; }
+    // Auto sign in right after.
+    el('kbl-user').value = username;
+    el('kbl-pass').value = password;
+    await doKosLogin();
+  } catch (e) { el('kbs-msg').textContent = 'Network: ' + e.message; }
+}
+function finishLogin(user, token) {
+  saveKosUser(user);
+  if (token) localStorage.setItem('kluxToken', token);
+  rememberSavedLogin(user.username);
+  hideBootLogin();
+  paintUserAppIcon();
+  paintStartMenu();
+  // Start launcher-style heartbeat to keep the active-login slot warm
+  startKosHeartbeat();
+}
+async function kosSignOut() {
+  closeStartMenu();
+  const u = getKosUser();
+  const t = getKosToken();
+  if (u && t) {
+    navigator.sendBeacon('/api/logout',
+      new Blob([JSON.stringify({ username: u.username, token: t })], { type: 'application/json' }));
+  }
+  localStorage.removeItem('kluxUser');
+  localStorage.removeItem('kluxToken');
+  // Close any open windows
+  KOS.windows.slice().forEach(w => closeKw(w.id));
+  if (_kosHeartbeatT) { clearInterval(_kosHeartbeatT); _kosHeartbeatT = null; }
+  showBootLogin();
+}
+
+// ---------- Heartbeat (keeps single-login lock alive, refreshes user data) ----------
+let _kosHeartbeatT = null;
+async function kosHeartbeat() {
+  const u = getKosUser(); const t = getKosToken();
+  if (!u || !t) return;
+  try {
+    const r = await fetch('/api/heartbeat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u.username, token: t })
+    });
+    if (r.status === 401) {
+      alert('Your account was signed in elsewhere — KluxOS is locking out.');
+      kosSignOut();
+      return;
+    }
+    const d = await r.json().catch(() => null);
+    if (d && d.user) saveKosUser(d.user);
+  } catch (e) {}
+}
+function startKosHeartbeat() {
+  if (_kosHeartbeatT) clearInterval(_kosHeartbeatT);
+  kosHeartbeat();
+  _kosHeartbeatT = setInterval(kosHeartbeat, 10000);
+}
+
+// ---------- Start menu + search ----------
+function toggleStartMenu(ev) {
+  if (ev) ev.stopPropagation();
+  const m = el('kos-start-menu');
+  m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+  if (m.style.display === 'block') paintStartMenu();
+}
+function closeStartMenu() { el('kos-start-menu').style.display = 'none'; }
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.kos-start-menu') && !e.target.closest('.kos-start') && !e.target.closest('.kos-search'))
+    closeStartMenu();
+});
+
+function paintStartMenu() {
+  const u = getKosUser();
+  if (u) {
+    el('kos-start-username').textContent = u.username;
+    el('kos-start-userrole').textContent = u.role + ((typeof kluxFlagFromCode === 'function') ? ' ' + kluxFlagFromCode(u.flag) : '');
+    // Note: setting via textContent loses HTML, switch to innerHTML for flag
+    el('kos-start-userrole').innerHTML = u.role + (typeof kluxFlagFromCode === 'function'
+      ? ' &nbsp;' + kluxFlagFromCode(u.flag) : '');
+  }
+  paintStartApps('');
+}
+function paintStartApps(filter) {
+  const q = (filter || '').trim().toLowerCase();
+  const u = getKosUser() || {};
+  const apps = KOS_APPS.filter(a => !a.devOnly || u.role === 'dev')
+                       .filter(a => !q || a.label.toLowerCase().includes(q) || a.keywords.includes(q));
+  el('kos-start-apps').innerHTML = apps.map(a =>
+    `<button class="kos-start-app" onclick="closeStartMenu(); (${a.launch.name})()">
+       <img src="${a.icon}" alt="">
+       <span>${_escapeHtml(a.label)}</span>
+     </button>`).join('') || '<div class="subtle" style="padding:8px">No apps match.</div>';
+}
+function onKosSearch() { paintStartApps(el('kos-search').value); el('kos-start-menu').style.display = 'block'; }
+function onKosSearchKey(ev) {
+  if (ev.key === 'Enter') {
+    const u = getKosUser() || {};
+    const q = el('kos-search').value.trim().toLowerCase();
+    const app = KOS_APPS.find(a => (!a.devOnly || u.role === 'dev')
+                                && (a.label.toLowerCase().includes(q) || a.keywords.includes(q)));
+    if (app) { closeStartMenu(); el('kos-search').value = ''; app.launch(); }
+  } else if (ev.key === 'Escape') {
+    el('kos-search').value = ''; closeStartMenu();
+  }
+}
+
+// ---------- Font (FoxCalligraphy) sync ----------
+function applyKosFont() {
+  const f = localStorage.getItem('kosFont') || 'Tahoma';
+  document.documentElement.style.setProperty('--kos-font', `"${f}", Tahoma, sans-serif`);
+}
+window.addEventListener('storage', (e) => {
+  if (e.key === 'kosFont') applyKosFont();
+  if (e.key === 'kluxUser') paintUserAppIcon();
+});
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'kos-font-change') {
+    if (e.data.font) localStorage.setItem('kosFont', e.data.font);
+    applyKosFont();
+  }
+});
+
+// ---------- Boot ----------
+window.addEventListener('load', () => {
+  loadWallpaper();
+  restoreTaskbarPrefs();
+  applyKosFont();
+  tickClock();
+  setInterval(tickClock, 15_000);
+  installIconDragging();
+  paintUserAppIcon();
+  paintStartMenu();
+  if (!getKosUser()) showBootLogin();
+  else startKosHeartbeat();
+});

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pessenger</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds pessenger-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window center-window maximized pessenger-window">
+  <div class="title-bar">
+    <span class="title-text">&#127754; Pessenger &mdash; guilds &amp; clubs</span>
+  </div>
+  <div class="window-body pessenger-body-inner">
+    <!-- Top tabs -->
+    <div class="pe-tabs">
+      <button class="pe-tab active" data-tab="mine"   onclick="peSwitchTab('mine')">&#9733; My Guilds</button>
+      <button class="pe-tab"        data-tab="all"    onclick="peSwitchTab('all')">&#127759; All Guilds</button>
+      <button class="pe-tab"        data-tab="people" onclick="peSwitchTab('people')">&#128101; People</button>
+      <div style="flex:1"></div>
+      <button class="btn primary" onclick="peOpenCreate()">&#10010; Create guild</button>
+    </div>
+
+    <div class="pe-split">
+      <!-- Left: list -->
+      <div class="pe-list" id="pe-list"></div>
+      <!-- Right: detail -->
+      <div class="pe-detail" id="pe-detail">
+        <div class="pe-detail-empty">&#127754; Pick a guild on the left or click <b>Create guild</b>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CREATE / EDIT GUILD MODAL ========== -->
+<div id="pe-create-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 580px; max-height: 92vh; overflow-y: auto;">
+    <div class="title-bar">
+      <span class="title-text" id="pe-create-title">&#10010; Create guild</span>
+      <div class="title-buttons"><button class="tb-btn close" onclick="peCloseCreate()">&#10005;</button></div>
+    </div>
+    <div class="window-body">
+      <table class="form-table">
+        <tr><td>Name:</td><td><input id="pe-name" class="input" maxlength="48" placeholder="The Sea Otters"></td></tr>
+        <tr><td>Guild color:</td><td>
+          <input id="pe-color" type="color" value="#1F8AC8">
+          <span class="subtle">This color overlays every member's name when they're seen across the OS.</span>
+        </td></tr>
+        <tr><td>Logo:</td><td>
+          <div class="pe-logo-area">
+            <img id="pe-logo-preview" class="pe-logo-preview" src="/icons/pessenger.svg">
+            <div class="pe-logo-actions">
+              <label class="btn small">&#128247; Upload<input type="file" id="pe-logo-file" accept="image/*" style="display:none" onchange="peLogoUpload()"></label>
+              <button class="btn small" onclick="peToggleDraw()">&#127912; Draw…</button>
+              <button class="btn small" onclick="peClearLogo()">Reset</button>
+            </div>
+          </div>
+        </td></tr>
+        <tr id="pe-draw-row" style="display:none"><td></td><td>
+          <div class="pe-draw-toolbar">
+            <span class="subtle">Color:</span>
+            <button class="pe-swatch" style="background:#003B6F" onclick="peSetBrush('#003B6F')"></button>
+            <button class="pe-swatch" style="background:#1F8AC8" onclick="peSetBrush('#1F8AC8')"></button>
+            <button class="pe-swatch" style="background:#9AE0F5" onclick="peSetBrush('#9AE0F5')"></button>
+            <button class="pe-swatch" style="background:#FFFFFF" onclick="peSetBrush('#FFFFFF')"></button>
+            <button class="pe-swatch" style="background:#FFB300" onclick="peSetBrush('#FFB300')"></button>
+            <button class="pe-swatch" style="background:#C32616" onclick="peSetBrush('#C32616')"></button>
+            <button class="pe-swatch" style="background:#36C56F" onclick="peSetBrush('#36C56F')"></button>
+            <button class="pe-swatch" style="background:#8E44AD" onclick="peSetBrush('#8E44AD')"></button>
+            &nbsp;
+            <span class="subtle">Size:</span>
+            <button class="btn tiny" onclick="peSetSize(3)">·</button>
+            <button class="btn tiny" onclick="peSetSize(8)">•</button>
+            <button class="btn tiny" onclick="peSetSize(16)">●</button>
+            &nbsp;
+            <button class="btn tiny" onclick="peDrawClear()">Clear</button>
+          </div>
+          <canvas id="pe-draw-canvas" width="128" height="128" class="pe-draw-canvas"></canvas>
+          <button class="btn small primary" onclick="peApplyDrawing()">Use as logo</button>
+        </td></tr>
+      </table>
+      <div class="msg" id="pe-create-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="peSubmitCreate()">&#10003; Create</button>
+        <button class="btn" onclick="peCloseCreate()">Cancel</button>
+      </div>
+      <div class="subtle" style="margin-top:10px; border-top:1px dashed #aaa; padding-top:8px;">
+        <b>Token</b> — the modern way to express who is more <i>responsible</i> in this guild
+        (0 = newcomer, 100 = the Leader). The creator's Token is always 100. Leaders use Tokens
+        to delegate responsibility, not to wield rank.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="klux-osinfo.js"></script>
+<script src="pessenger.js"></script>
+</body>
+</html>

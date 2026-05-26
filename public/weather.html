@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds weather-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window weather-window maximized">
+  <div class="title-bar">
+    <span class="title-text">&#9925; Weather &mdash; Open-Meteo</span>
+  </div>
+  <div class="window-body weather-bodybox">
+
+    <div class="weather-locator">
+      <button class="btn small primary" onclick="wxAutoLocate()">&#128205; Auto-locate</button>
+      <input id="wx-place" class="input" placeholder="city, latitude,longitude, or empty for auto" style="flex:1">
+      <input id="wx-lat" class="input" type="number" step="0.0001" placeholder="lat" style="width:88px">
+      <input id="wx-lon" class="input" type="number" step="0.0001" placeholder="lon" style="width:88px">
+      <button class="btn small" onclick="wxFetch()">Update</button>
+    </div>
+    <div class="weather-msg" id="wx-msg"></div>
+
+    <div class="weather-main">
+      <div class="weather-card weather-now" id="wx-now">
+        <div class="weather-pixel" id="wx-icon-now"></div>
+        <div class="weather-now-text">
+          <div class="weather-place" id="wx-place-text">—</div>
+          <div class="weather-temp"  id="wx-temp">--°</div>
+          <div class="weather-desc"  id="wx-desc">—</div>
+          <div class="weather-wind"  id="wx-wind"></div>
+        </div>
+      </div>
+      <div class="weather-daily" id="wx-daily"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="weather.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="npg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF8DC"/>
+      <stop offset="100%" stop-color="#FFE082"/>
+    </linearGradient>
+  </defs>
+  <!-- Pad body -->
+  <rect x="8" y="6" width="32" height="36" fill="url(#npg)" stroke="#6B4E00" stroke-width="2" rx="2"/>
+  <!-- Spiral binding -->
+  <circle cx="14" cy="6" r="1.5" fill="#888"/>
+  <circle cx="22" cy="6" r="1.5" fill="#888"/>
+  <circle cx="30" cy="6" r="1.5" fill="#888"/>
+  <circle cx="38" cy="6" r="1.5" fill="#888"/>
+  <!-- Lines -->
+  <line x1="12" y1="16" x2="36" y2="16" stroke="#888" stroke-width="0.8"/>
+  <line x1="12" y1="22" x2="36" y2="22" stroke="#888" stroke-width="0.8"/>
+  <line x1="12" y1="28" x2="36" y2="28" stroke="#888" stroke-width="0.8"/>
+  <line x1="12" y1="34" x2="30" y2="34" stroke="#888" stroke-width="0.8"/>
+  <!-- Pencil -->
+  <rect x="34" y="32" width="14" height="3.5" fill="#FFD54F" stroke="#6B4E00" stroke-width="0.8" transform="rotate(-30 34 32)"/>
+  <polygon points="46,28 50,30 46,32" fill="#888" stroke="#444" stroke-width="0.5" transform="rotate(-30 34 32)"/>
+</svg>

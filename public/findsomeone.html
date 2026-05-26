@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FindSomeone</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds findsomeone-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window center-window maximized findsomeone-window">
+  <div class="title-bar">
+    <span class="title-text">&#128269; FindSomeone &mdash; everyone on the LAN</span>
+  </div>
+  <div class="window-body fs-body">
+    <div class="fs-toolbar">
+      <input id="fs-q" class="input" placeholder="Search by name or bio..." oninput="fsRender()">
+      <div class="fs-filter-tabs">
+        <button class="fs-filter active" data-filter="all"       onclick="fsSetFilter('all')">&#128101; All</button>
+        <button class="fs-filter"         data-filter="online"    onclick="fsSetFilter('online')">&#128994; Online</button>
+        <button class="fs-filter"         data-filter="offline"   onclick="fsSetFilter('offline')">&#9899; Offline</button>
+        <button class="fs-filter"         data-filter="friends"   onclick="fsSetFilter('friends')">&#10084; Friends</button>
+        <button class="fs-filter"         data-filter="sameguild" onclick="fsSetFilter('sameguild')">&#127754; Same guild</button>
+      </div>
+      <button class="btn small" onclick="fsRefresh()">&#8635; Refresh</button>
+    </div>
+
+    <div class="fs-list" id="fs-list"></div>
+
+    <div class="fs-detail" id="fs-detail">
+      <div class="subtle" style="padding:20px; text-align:center">Pick a buddy on the left to see their KluxOS profile.</div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="klux-osinfo.js"></script>
+<script>
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function getUser(){try{return JSON.parse(localStorage.getItem('kluxUser')||'null');}catch(e){return null;}}
+function getToken(){return localStorage.getItem('kluxToken')||'';}
+
+const FS = { filter:'all', users:[], selected:null };
+
+function fsSetFilter(f) {
+  FS.filter = f;
+  document.querySelectorAll('.fs-filter').forEach(b=>b.classList.toggle('active', b.dataset.filter===f));
+  fsRender();
+}
+
+async function fsRefresh() {
+  const u = getUser();
+  if (!u) { el('fs-list').innerHTML = '<div class="subtle" style="padding:14px">Sign in first.</div>'; return; }
+  try {
+    const r = await fetch('/api/users-list', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({me:u.username, token:getToken()})
+    });
+    const d = await r.json();
+    FS.users = (d && d.users) || [];
+  } catch (e) {}
+  fsRender();
+}
+
+function fsRender() {
+  const q = (el('fs-q').value||'').toLowerCase().trim();
+  let list = FS.users;
+  if (FS.filter === 'online')    list = list.filter(u => u.is_online);
+  if (FS.filter === 'offline')   list = list.filter(u => !u.is_online);
+  if (FS.filter === 'friends')   list = list.filter(u => u.is_friend);
+  if (FS.filter === 'sameguild') list = list.filter(u => (u.shared_guilds||[]).length);
+  if (q) list = list.filter(u => u.username.toLowerCase().includes(q) || (u.bio||'').toLowerCase().includes(q));
+
+  const c = el('fs-list');
+  if (!list.length) { c.innerHTML = '<div class="subtle" style="padding:14px">No matches.</div>'; return; }
+  c.innerHTML = list.map(u => {
+    const isBanned = !!u.os_ban;
+    const isTimedOut = !!u.os_timeout;
+    const timeoutTag = isTimedOut
+      ? '<span class="os-timeout-tag">[TIME OUT]</span>' : '';
+    const bannedTag = isBanned
+      ? '<span class="os-banned-tag">[BANNED]</span>' : '';
+    const roleTag = (window.KluxOSInfo) ? KluxOSInfo.roleTag(u.role) : '';
+    const avatarUrl = (window.KluxOSInfo)
+      ? KluxOSInfo.avatarUrl(u) : (u.avatar || '/icons/user-app.svg');
+    return `
+    <button class="fs-row${FS.selected===u.username?' active':''}${isBanned?' os-banned':''}" onclick="fsShow('${esc(u.username)}')">
+      <span class="fs-status-dot ${u.is_online?'online':'offline'}"></span>
+      <img class="fs-avatar" src="${avatarUrl}">
+      <div style="flex:1;min-width:0">
+        <div class="fs-name klux-name-${esc((u.role||'user').toLowerCase())}">${esc(u.username)} ${roleTag} ${(typeof kluxFlagFromCode==='function')?kluxFlagFromCode(u.flag):''} ${timeoutTag} ${bannedTag}
+          ${u.is_friend?'<span class="fs-friend-tag">&hearts; friend</span>':''}
+          ${(u.shared_guilds||[]).length?`<span class="fs-guild-tag" style="border-color:${u.shared_guilds[0].color||'#1F70CC'};color:${u.shared_guilds[0].color||'#1F70CC'}">&#127754; ${esc(u.shared_guilds[0].name)}</span>`:''}
+        </div>
+        <div class="fs-bio">${esc(((u.bio||'').replace(/<[^>]+>/g,'')).slice(0,80))}</div>
+      </div>
+    </button>
+  `;}).join('');
+}
+
+async function fsShow(uname) {
+  FS.selected = uname;
+  const u = FS.users.find(x => x.username.toLowerCase() === uname.toLowerCase());
+  if (!u) return;
+  fsRender();
+  const me = getUser();
+  const isMe = me && me.username.toLowerCase() === uname.toLowerCase();
+  const _isBanned = !!u.os_ban;
+  const _isTimedOut = !!u.os_timeout;
+  const _modBadge = _isBanned
+    ? `<span class="os-banned-tag" style="margin-left:8px">[BANNED]</span>`
+    : (_isTimedOut ? `<span class="os-timeout-tag" style="margin-left:8px">[TIME OUT]</span>` : '');
+  const _avatarUrl = (window.KluxOSInfo)
+    ? KluxOSInfo.avatarUrl(u) : (u.avatar || '/icons/user-app.svg');
+  const _roleTag = (window.KluxOSInfo) ? KluxOSInfo.roleTag(u.role) : '';
+  el('fs-detail').innerHTML = `
+    <div class="fs-detail-card${_isBanned ? ' os-banned' : ''}">
+      <img class="fs-detail-avatar" src="${_avatarUrl}">
+      <div style="flex:1">
+        <div class="fs-detail-name klux-name-${esc((u.role||'user').toLowerCase())}">
+          ${esc(u.username)} ${_roleTag} ${(typeof kluxFlagFromCode==='function')?kluxFlagFromCode(u.flag):''}${_modBadge}
+        </div>
+        <div class="fs-detail-status">
+          <span class="fs-status-dot ${u.is_online?'online':'offline'}"></span>
+          ${u.is_online ? 'Online now' : 'Offline'}
+          ${u.is_friend?' · <span style="color:#C32616">&hearts; friend</span>':''}
+        </div>
+        <div class="subtle klux-bio-rich" style="margin-top:6px">${u.bio ? u.bio : '(no bio)'}</div>
+        ${!isMe ? `
+          <div class="btn-row" style="margin-top:10px">
+            ${u.is_friend
+              ? `<button class="btn small" onclick="fsRemoveFriend('${esc(u.username)}')">Remove friend</button>`
+              : u.has_pending_from_them
+                ? `<button class="btn small aero-accept" onclick="fsAcceptFriend('${esc(u.username)}')">&#10003; Accept friend request</button>`
+                : u.has_pending_to_them
+                  ? `<button class="btn small" disabled>&#9203; Pending...</button>`
+                  : `<button class="btn small primary" onclick="fsAddFriend('${esc(u.username)}')">&#10010; Add friend</button>`
+            }
+          </div>` : '<div class="subtle">(this is you)</div>'}
+      </div>
+    </div>
+    <h3 style="margin-top:16px">Guilds</h3>
+    ${(u.guilds||[]).length
+      ? '<div class="fs-guild-pills">' + u.guilds.map(g=>`<span class="fs-guild-pill" style="border-color:${g.color||'#1F70CC'};color:${g.color||'#1F70CC'}">&#127754; ${esc(g.name)} &middot; <i>${esc(g.role||'Member')}</i></span>`).join('') + '</div>'
+      : '<div class="subtle">Not in any guild yet.</div>'}
+    ${(u.shared_guilds||[]).length
+      ? `<div class="fs-shared-note">You share <b>${u.shared_guilds.length}</b> guild${u.shared_guilds.length===1?'':'s'} with this person.</div>`
+      : ''}
+  `;
+}
+
+async function fsCall(path, body) {
+  try {
+    const r = await fetch(path, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(Object.assign({me:getUser().username, token:getToken()}, body||{}))
+    });
+    const d = await r.json();
+    if (!r.ok) alert(d.error || 'failed');
+  } catch (e) { alert(e.message); }
+  fsRefresh();
+}
+function fsAddFriend(u)    { fsCall('/api/friend/request',{other:u}); }
+function fsRemoveFriend(u) { fsCall('/api/friend/remove', {other:u}); }
+function fsAcceptFriend(u) { fsCall('/api/friend/accept', {other:u}); }
+
+window.addEventListener('load', fsRefresh);
+</script>
+</body>
+</html>

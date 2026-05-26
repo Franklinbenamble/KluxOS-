@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FoxCalligraphy</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window center-window maximized">
+  <div class="title-bar">
+    <span class="title-text">&#129418;&#9999; FoxCalligraphy &mdash; Pick your KluxOS font</span>
+  </div>
+  <div class="window-body">
+    <div class="fox-app-intro">
+      <p>Pick a font for the entire KluxOS interface. The choice is saved on this device and applies to every app — Messenger, Inbox, Desktop, everything. Fonts that aren't installed will fall back to Tahoma.</p>
+    </div>
+
+    <div class="fox-controls">
+      <input id="fox-search" class="input" placeholder="Search fonts..." autocomplete="off" oninput="filterFonts()">
+      <button class="btn" onclick="resetFont()">&#8634; Reset to Tahoma</button>
+      <span class="subtle" id="fox-current">(current: Tahoma)</span>
+    </div>
+
+    <div id="fox-grid" class="fox-grid"></div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="foxcalligraphy.js"></script>
+</body>
+</html>

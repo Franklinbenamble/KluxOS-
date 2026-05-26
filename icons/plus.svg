@@ -1,0 +1,14 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+  <!-- Blue glossy circle background -->
+  <circle cx="12" cy="12" r="10" fill="#0A4486"/>
+  <circle cx="12" cy="12" r="9"  fill="#1F70CC"/>
+  <!-- Top highlight -->
+  <ellipse cx="12" cy="7"  rx="6" ry="3" fill="#7DB5F0" opacity="0.8"/>
+  <ellipse cx="12" cy="6"  rx="4" ry="1.5" fill="#FFFFFF" opacity="0.7"/>
+  <!-- White plus -->
+  <rect x="10" y="6"  width="4" height="12" fill="#FFFFFF"/>
+  <rect x="6"  y="10" width="12" height="4" fill="#FFFFFF"/>
+  <!-- Tiny inner shadow on the plus -->
+  <rect x="10" y="14" width="4" height="1"  fill="#E0EAFB"/>
+  <rect x="14" y="10" width="1" height="4"  fill="#E0EAFB"/>
+</svg>

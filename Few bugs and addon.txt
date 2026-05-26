@@ -1,0 +1,7 @@
+Few bugs and addon:
+-Loading in the Klux Message is gone
+-Actual UI of clock that was can be modified when click on it, we can change time zone and also use 24 hour format or PM/AM format. Also add mode digital clock and arrow clock like actual clock in wall UI.
+-Change default wallpaper into some wallpaper that I will upload the image and create "wallpaperdefault/" for that. 
+-all app has double layer of window, except klux messenger, fix the one with that issue. 
+-Add Frutiger aero style notepad
+-Profile pic still cannot be save and also wallpaper that user change customly should be kept. 

@@ -1,0 +1,27 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="psBg" cx="30%" cy="25%">
+      <stop offset="0%"  stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#9AE0F5"/>
+      <stop offset="78%" stop-color="#1F8AC8"/>
+      <stop offset="100%" stop-color="#003B6F"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Ocean drop body -->
+  <circle cx="24" cy="24" r="22" fill="url(#psBg)" stroke="#003B6F" stroke-width="2"/>
+  <!-- Top reflective sheen -->
+  <ellipse cx="20" cy="14" rx="9" ry="4" fill="url(#wave)"/>
+  <!-- Three little buddy heads (guild members) -->
+  <circle cx="17" cy="26" r="3.5" fill="#FFD2A0" stroke="#003B6F" stroke-width="0.8"/>
+  <circle cx="24" cy="22" r="4"   fill="#FFE0B0" stroke="#003B6F" stroke-width="0.8"/>
+  <circle cx="31" cy="26" r="3.5" fill="#FFD2A0" stroke="#003B6F" stroke-width="0.8"/>
+  <!-- Bodies -->
+  <path d="M11 38 Q17 30 24 30 Q31 30 37 38 L37 40 L11 40 Z" fill="#0E4AA8"/>
+  <!-- Wave underneath -->
+  <path d="M6 38 Q12 34 18 38 T30 38 T42 38 V44 H6 Z" fill="#1F70CC" stroke="#003B6F" stroke-width="1"/>
+  <path d="M6 41 Q12 39 18 41 T30 41 T42 41" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.7"/>
+</svg>

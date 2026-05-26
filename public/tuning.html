@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tuning</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds tuning-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window tuning-window maximized">
+  <div class="title-bar">
+    <span class="title-text">&#128225; Tuning &mdash; LAN broadcast system</span>
+  </div>
+  <div class="window-body tuning-bodybox">
+
+    <!-- Top filter toolbar: each button can be turned on/off independently -->
+    <div class="tuning-filters" id="tuning-filters">
+      <button class="tuning-filter active" data-cat="user"
+              onclick="tnToggle('user')" title="User broadcasts">
+        <img src="/aero/tuning-bubble.svg" alt="user">
+        <span>User</span>
+      </button>
+      <button class="tuning-filter active" data-cat="dev"
+              onclick="tnToggle('dev')" title="Dev / mod announcements">
+        <img src="/aero/tuning-shield.svg" alt="dev">
+        <span>Dev</span>
+      </button>
+      <button class="tuning-filter active" data-cat="server"
+              onclick="tnToggle('server')" title="Server / system events (logins, offline)">
+        <img src="/aero/tuning-engineering.svg" alt="server">
+        <span>Server</span>
+      </button>
+      <button class="tuning-filter active" data-cat="cooked"
+              onclick="tnToggle('cooked')" title="Moderation events (banned, timed out, promoted)">
+        <img src="/aero/tuning-pan.svg" alt="cooked">
+        <span>Cooked</span>
+      </button>
+      <button class="tuning-filter active" data-cat="transfer"
+              onclick="tnToggle('transfer')" title="Guild ownership transfers">
+        <img src="/aero/golden-key.svg" alt="transfer">
+        <span>Transfer</span>
+      </button>
+      <div style="flex:1"></div>
+      <button id="tn-sound-btn" class="btn small" onclick="tnToggleNotify()"
+              title="Notifications are silent by default — click to turn on">
+        <span id="tn-sound-label">&#128263; silent</span>
+      </button>
+      <div class="tuning-online" id="tuning-online"></div>
+    </div>
+
+    <!-- The feed -->
+    <div class="tuning-feed" id="tuning-feed">
+      <div class="subtle" style="padding:14px">Tuning in&hellip;</div>
+    </div>
+
+    <!-- Compose row at the bottom -->
+    <div class="tuning-compose" id="tuning-compose">
+      <div class="tuning-compose-toolbar">
+        <button onclick="tnRtCmd('bold')" title="Bold"><b>B</b></button>
+        <button onclick="tnRtCmd('italic')" title="Italic / tilted"><i>I</i></button>
+        <button onclick="tnRtCmd('underline')" title="Underline"><u>U</u></button>
+        <select onchange="tnRtCmd('fontName', this.value); this.selectedIndex=0" title="Font (per character)">
+          <option>Font&hellip;</option>
+          <option value="Tahoma">Tahoma</option>
+          <option value="Trebuchet MS">Trebuchet MS</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Comic Sans MS">Comic Sans MS</option>
+          <option value="Impact">Impact</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Papyrus">Papyrus</option>
+          <option value="Brush Script MT">Brush Script MT</option>
+        </select>
+        <select onchange="tnRtCmd('fontSize', this.value); this.selectedIndex=0" title="Size">
+          <option>Size&hellip;</option>
+          <option value="1">Tiny</option>
+          <option value="2">Small</option>
+          <option value="3">Normal</option>
+          <option value="4">Medium</option>
+          <option value="5">Large</option>
+          <option value="6">XL</option>
+          <option value="7">Huge</option>
+        </select>
+        <button onclick="tnRtCmd('formatBlock', '<h2>')" title="Title — applies to the whole line"><b>T</b></button>
+        <button onclick="tnRtCmd('formatBlock', '<h4>')" title="Subtitle"><b>t</b></button>
+        <button onclick="tnRtCmd('formatBlock', '<p>')"  title="Body">P</button>
+        <button onclick="tnRtCmd('formatBlock', '<blockquote>')" title="Quote">&ldquo;</button>
+        <input type="color" onchange="tnRtCmd('foreColor', this.value)" title="Text color (per character)">
+        <button onclick="tnWrapClass('jiggle')"      title="Wrap selection in jiggle animation">~ Jiggle</button>
+        <button onclick="tnWrapClass('dance')"       title="Dance selected text">&#9835; Dance</button>
+        <button onclick="tnWrapClass('nausea-text')" title="Nausea-fy selected text">&#127765; Nausea</button>
+        <button id="tn-emoji-btn" onclick="KluxEmoji.toggle({ editor: el('tuning-editor'), anchor: this })" title="Emoji">&#128512;</button>
+        <button onclick="tnAttachImage()" title="Attach image">&#128247;</button>
+        <button onclick="tnAttachVideo()" title="Attach video">&#127909;</button>
+        <button onclick="tnAttachGiphy()" title="Search Giphy">&#127916;</button>
+        <span class="tuning-quota" id="tuning-quota">…</span>
+      </div>
+      <div class="tuning-editor-row">
+        <div id="tuning-editor" class="tuning-editor" contenteditable="true" spellcheck="true"
+             data-placeholder="Type your broadcast — use the toolbar to style each character. Press Send when ready."></div>
+        <button class="btn primary tuning-send" id="tuning-send" onclick="tnSend()">Send &#10148;</button>
+      </div>
+      <input type="file" id="tuning-image-file" accept="image/*" style="display:none" onchange="tnOnImagePicked()">
+      <input type="file" id="tuning-video-file" accept="video/*" style="display:none" onchange="tnOnVideoPicked()">
+      <div class="msg" id="tuning-msg"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Giphy picker (shared aero modal) -->
+<div id="tuning-giphy-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width:600px; max-height:80vh; overflow:hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#128269; Pick a GIF for your broadcast</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="tnCloseGiphy()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div style="display:flex; gap:6px; margin-bottom:8px">
+        <input id="tuning-giphy-q" class="input" placeholder="Search Giphy..." onkeydown="if(event.key==='Enter') tnGiphySearch()">
+        <button class="btn primary" onclick="tnGiphySearch()">Search</button>
+      </div>
+      <div id="tuning-giphy-msg" class="msg"></div>
+      <div id="tuning-giphy-res" class="giphy-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="klux-emoji.js"></script>
+<script src="klux-rich-insert.js"></script>
+<script src="klux-osinfo.js"></script>
+<script src="klux-notify.js"></script>
+<script src="tuning.js"></script>
+</body>
+</html>

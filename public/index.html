@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>:: KluxOS ::</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="kos-body">
+
+<!-- KluxNotify lives on the parent KluxOS so iframes can hand it the toast stack -->
+<script src="emoji-data.js"></script>
+<script src="klux-emoji.js"></script>
+<script src="klux-rich-insert.js"></script>
+<script src="klux-notify.js"></script>
+
+<!-- WALLPAPER (single div — preview and actual use the same rendering path) -->
+<div class="kos-wallpaper" id="kos-wallpaper"></div>
+<div class="kos-wallpaper-fallback" id="kos-wallpaper-fallback" aria-hidden="true" style="display:none">
+  <div class="kos-wp-line1">KluxOS</div>
+  <div class="kos-wp-line2">— work under progress · Avrillen <span class="pw-dev">(dev)</span> —</div>
+</div>
+<!-- Frutiger Aero ambient: floating bubbles + occasional swimming fish.
+     Toggled by Settings → Wallpaper → Ambient bubbles + fish. Default OFF. -->
+<div id="kos-aero-bubbles" aria-hidden="true"></div>
+
+<!-- ============== OS-LEVEL BOOT LOGIN (shown until a user is signed in) ============== -->
+<!-- LAN/WAN picker removed: LAN is the default, dev controls WAN via the
+     `sethub` command in JuhaneliusShell, and a baked hub in klux-config.js
+     makes every fresh install auto-join WAN on first boot. -->
+
+<div id="kos-boot-login" class="kos-boot-login" style="display:none">
+  <div class="kos-boot-card">
+    <div class="kos-boot-logo">
+      <div class="msn-logo" style="width:72px; height:72px"></div>
+      <div>
+        <div class="kos-boot-title">KluxOS</div>
+        <div class="kos-boot-sub">.:: please sign in to continue ::.</div>
+      </div>
+    </div>
+
+    <div class="kos-boot-tabs">
+      <button class="kos-boot-tab active" id="kbt-signin" onclick="switchBootTab('signin')">Sign in</button>
+      <button class="kos-boot-tab"        id="kbt-signup" onclick="switchBootTab('signup')">Create account</button>
+    </div>
+
+    <!-- Saved logins on this device (one-tap fill) -->
+    <div id="kos-saved-logins" class="kos-saved-logins"></div>
+
+    <div id="kos-boot-signin" class="kos-boot-pane">
+      <table class="form-table">
+        <tr><td>Screen name:</td><td><input id="kbl-user" class="input" maxlength="24" autocomplete="off"></td></tr>
+        <tr><td>Password:</td><td><input id="kbl-pass" class="input" type="password"
+            onkeydown="if(event.key==='Enter') doKosLogin()"></td></tr>
+      </table>
+      <div class="msg" id="kbl-msg"></div>
+      <div class="btn-row"><button class="btn primary" onclick="doKosLogin()">&#10003; Sign in</button></div>
+    </div>
+
+    <div id="kos-boot-signup" class="kos-boot-pane" style="display:none">
+      <table class="form-table">
+        <tr><td>Screen name:</td><td><input id="kbs-user" class="input" maxlength="24" autocomplete="off"></td></tr>
+        <tr><td>Password:</td><td><input id="kbs-pass" class="input" type="password"></td></tr>
+        <tr><td>Bio:</td><td><textarea id="kbs-bio" class="input" rows="2" maxlength="240" placeholder="A few words about you..."></textarea></td></tr>
+      </table>
+      <div class="msg" id="kbs-msg"></div>
+      <div class="btn-row"><button class="btn primary" onclick="doKosSignup()">&#10003; Create account</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== DESKTOP ICONS ============== -->
+<div class="kos-icons" id="kos-icons">
+  <div class="kos-icon" id="kos-icon-messenger" data-app="messenger"
+       ondblclick="if(!this._dragJustEnded) openMessenger()">
+    <div class="kos-icon-img"><img src="/icons/logo.svg" onerror="this.style.display='none'"><span class="msn-logo kos-icon-fallback"></span></div>
+    <div class="kos-icon-label">Klux<br>Messenger</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-fox" data-app="foxcalligraphy"
+       ondblclick="if(!this._dragJustEnded) openFoxCalligraphy()">
+    <div class="kos-icon-img"><img src="/icons/foxcalligraphy.svg"></div>
+    <div class="kos-icon-label">Fox<br>Calligraphy</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-juhanelius" data-app="juhaneliusshell" data-role-min="mod"
+       ondblclick="if(!this._dragJustEnded) openJuhanelius()">
+    <div class="kos-icon-img"><img src="/icons/juhaneliusshell.svg"></div>
+    <div class="kos-icon-label">Juhanelius<br>Shell</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-lobster" data-app="lobsterjuhanelius" data-role-min="mod"
+       ondblclick="if(!this._dragJustEnded) openLobsterReview()">
+    <div class="kos-icon-img"><img src="/icons/juhaneliusshell.svg"></div>
+    <div class="kos-icon-label">Lobster<br>Review</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-foxshell" data-app="foxshell"
+       ondblclick="if(!this._dragJustEnded) openFoxShell()">
+    <div class="kos-icon-img"><img src="/icons/juhaneliusshell.svg"></div>
+    <div class="kos-icon-label">FoxShell</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-tuning" data-app="tuning"
+       ondblclick="if(!this._dragJustEnded) openTuning()">
+    <div class="kos-icon-img"><img src="/aero/tuning-app.svg"></div>
+    <div class="kos-icon-label">Tuning</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-weather" data-app="weather"
+       ondblclick="if(!this._dragJustEnded) openWeather()">
+    <div class="kos-icon-img"><span style="font-size:36px; line-height:48px">&#9925;</span></div>
+    <div class="kos-icon-label">Weather</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-autistic" data-app="autistic"
+       ondblclick="if(!this._dragJustEnded) openAutistic()">
+    <div class="kos-icon-img"><span style="font-size:36px; line-height:48px">&#127925;</span></div>
+    <div class="kos-icon-label">Autistic</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-pessenger" data-app="pessenger"
+       ondblclick="if(!this._dragJustEnded) openPessenger()">
+    <div class="kos-icon-img"><img src="/icons/pessenger.svg"></div>
+    <div class="kos-icon-label">Pessenger</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-findsomeone" data-app="findsomeone"
+       ondblclick="if(!this._dragJustEnded) openFindSomeone()">
+    <div class="kos-icon-img"><img src="/icons/findsomeone.svg"></div>
+    <div class="kos-icon-label">Find<br>Someone</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-notepad" data-app="notepad"
+       ondblclick="if(!this._dragJustEnded) openNotepad()">
+    <div class="kos-icon-img"><img src="/icons/notepad.svg"></div>
+    <div class="kos-icon-label">Notepad</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-foxemail" data-app="foxemail"
+       ondblclick="if(!this._dragJustEnded) openFoxEmail()">
+    <div class="kos-icon-img"><img src="/icons/foxemail.svg"></div>
+    <div class="kos-icon-label">FoxEmail</div>
+  </div>
+  <div class="kos-icon" id="kos-icon-user" data-app="user-profile"
+       ondblclick="if(!this._dragJustEnded) openUserApp()">
+    <div class="kos-icon-img">
+      <img id="kos-user-icon-img" src="/icons/user-app.svg">
+    </div>
+    <div class="kos-icon-label" id="kos-user-icon-label">My&nbsp;account</div>
+  </div>
+</div>
+
+<!-- ============== TASKBAR ============== -->
+<div class="kos-taskbar" id="kos-taskbar" data-pos="bottom" oncontextmenu="event.preventDefault(); openTaskbarMenu(event)">
+  <button class="kos-start" onclick="toggleStartMenu(event)">
+    <span class="msn-logo" style="width:18px; height:18px"></span>
+    <span>Start</span>
+  </button>
+  <input id="kos-search" class="kos-search" placeholder="&#128269; Search apps…" oninput="onKosSearch()" onkeydown="onKosSearchKey(event)">
+  <div class="kos-tasklist" id="kos-tasklist"></div>
+  <div class="kos-tray">
+    <span class="kos-net-badge" id="kos-net-badge" onclick="kluxToggleNet()" title="Click to switch LAN / WAN"></span>
+    <span class="kos-tray-text" id="kos-clock">--:--</span>
+  </div>
+</div>
+<button class="kos-taskbar-peek" id="kos-taskbar-peek" onclick="showTaskbar()" style="display:none">&#9650; Show taskbar</button>
+
+<!-- ============== START MENU (also app search results) ============== -->
+<div id="kos-start-menu" class="kos-start-menu" style="display:none">
+  <div class="kos-start-header">
+    <span class="msn-logo" style="width:32px;height:32px"></span>
+    <div>
+      <div class="kos-start-user" id="kos-start-username">Signed in</div>
+      <div class="kos-start-sub" id="kos-start-userrole">user</div>
+    </div>
+  </div>
+  <div class="kos-start-apps" id="kos-start-apps"></div>
+  <div class="kos-start-foot">
+    <button class="btn" onclick="kosSignOut()">&#9728; Sign out</button>
+  </div>
+</div>
+
+<!-- ============== CONTEXT MENUS ============== -->
+<div id="kos-ctx-desktop" class="kos-ctxmenu" style="display:none">
+  <button onclick="closeAllCtxMenus(); openWallpaperDialog()">&#127912;  Change wallpaper…</button>
+  <button onclick="closeAllCtxMenus(); openSettings()">&#9881;  Advanced settings…</button>
+</div>
+<div id="kos-ctx-taskbar" class="kos-ctxmenu" style="display:none">
+  <button onclick="closeAllCtxMenus(); toggleTaskbarHide()" id="kos-ctx-hide">Hide taskbar</button>
+  <hr>
+  <div class="kos-ctxmenu-label">Position</div>
+  <button onclick="closeAllCtxMenus(); setTaskbarPos('bottom')">&#11015; Bottom (default)</button>
+  <button onclick="closeAllCtxMenus(); setTaskbarPos('top')">&#11014; Top</button>
+  <button onclick="closeAllCtxMenus(); setTaskbarPos('left')">&#11013; Left</button>
+  <button onclick="closeAllCtxMenus(); setTaskbarPos('right')">&#10145; Right</button>
+</div>
+
+<!-- ============== WALLPAPER MODAL ============== -->
+<div id="wallpaper-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 460px">
+    <div class="title-bar">
+      <span class="title-text">&#127912; Change wallpaper</span>
+      <div class="title-buttons"><button class="tb-btn close" onclick="closeWallpaperDialog()">&#10005;</button></div>
+    </div>
+    <div class="window-body">
+      <table class="form-table">
+        <tr><td>From URL:</td><td><input id="wp-url" class="input" placeholder="https://example.com/wallpaper.jpg"></td></tr>
+        <tr><td>From file:</td><td><input type="file" id="wp-file" accept="image/*" class="input"></td></tr>
+      </table>
+      <div class="msg" id="wp-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="applyWallpaper()">Apply</button>
+        <button class="btn" onclick="resetWallpaper()">Reset</button>
+        <button class="btn" onclick="closeWallpaperDialog()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== USER PROFILE APP (modal) ============== -->
+<div id="user-app-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 480px">
+    <div class="title-bar">
+      <span class="title-text">&#128100; <span id="ua-title-name">My account</span></span>
+      <div class="title-buttons"><button class="tb-btn close" onclick="closeUserApp()">&#10005;</button></div>
+    </div>
+    <div class="window-body">
+      <div class="profile-row">
+        <img id="ua-avatar" class="avatar-large" src="">
+        <div style="flex:1">
+          <div><b>Screen name:</b> <span id="ua-username"></span> <span id="ua-flag-preview" style="font-size:18px"></span></div>
+          <div class="subtle" id="ua-role">user</div>
+          <div class="subtle" style="margin-top:6px">Bio:</div>
+          <div class="ua-bio-toolbar">
+            <button onclick="uaBioCmd('bold')" title="Bold"><b>B</b></button>
+            <button onclick="uaBioCmd('italic')" title="Italic / tilted"><i>I</i></button>
+            <button onclick="uaBioCmd('underline')" title="Underline"><u>U</u></button>
+            <select onchange="uaBioCmd('fontName', this.value); this.selectedIndex=0" title="Font (per character)">
+              <option>Font…</option>
+              <option value="Tahoma">Tahoma</option>
+              <option value="Trebuchet MS">Trebuchet MS</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Courier New">Courier New</option>
+              <option value="Verdana">Verdana</option>
+              <option value="Comic Sans MS">Comic Sans MS</option>
+              <option value="Impact">Impact</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Papyrus">Papyrus</option>
+              <option value="Brush Script MT">Brush Script MT</option>
+            </select>
+            <input type="color" onchange="uaBioCmd('foreColor', this.value)" title="Text color">
+            <button onclick="uaBioWrap('jiggle')" title="Jiggle">~ Jiggle</button>
+            <button onclick="uaBioWrap('dance')"  title="Dance">&#9835; Dance</button>
+            <button onclick="uaBioWrap('nausea-text')" title="Drunk / nausea">&#127765; Drunk</button>
+            <button onclick="uaBioEmoji(this)" title="Emoji">&#128512;</button>
+            <button onclick="uaBioGiphy()" title="Search Giphy">&#127916;</button>
+          </div>
+          <div id="ua-bio" class="ua-bio-editor rt-editor" contenteditable="true" spellcheck="true"
+               data-placeholder="A few words about you…"></div>
+          <input type="file" id="ua-bio-image" accept="image/*" style="display:none" onchange="uaBioImagePicked()">
+          <div class="btn-row" style="margin-top:6px">
+            <label class="btn small">Change picture<input type="file" id="ua-avatar-file" accept="image/*" style="display:none" onchange="uaUploadAvatar()"></label>
+            <button class="btn small" onclick="uaOpenFlagDialog()">&#127988; Flag…</button>
+            <button class="btn small primary" onclick="uaSaveBio()">Save bio</button>
+          </div>
+          <div class="msg" id="ua-msg"></div>
+        </div>
+      </div>
+      <hr>
+      <div class="subtle">
+        Other apps (Klux Messenger, FoxCalligraphy, Inbox…) all use this same identity.
+        Changes propagate automatically across the LAN.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Flag picker reused from the legacy launcher -->
+<div id="flag-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 380px; max-height: 70vh; overflow:hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#127988; Pick your flag</span>
+      <div class="title-buttons"><button class="tb-btn close" onclick="closeFlagDialog()">&#10005;</button></div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <input id="flag-search" class="input" placeholder="Search country..." oninput="filterFlags()" autocomplete="off">
+      <div id="flag-list" class="flag-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Desktop windows live here -->
+<div class="kos-windows" id="kos-windows"></div>
+
+<script src="emoji-data.js"></script>
+<script src="desktop.js"></script>
+</body>
+</html>

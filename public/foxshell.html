@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FoxShell</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds foxshell-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window foxshell-window maximized">
+  <div class="title-bar foxshell-titlebar">
+    <span class="title-text">&#129418; FoxShell &mdash; your friendly terminal</span>
+  </div>
+  <div class="window-body foxshell-body-inner">
+    <div id="fox-locked" class="foxshell-locked" style="display:none">
+      <div class="fox-locked-fox">&#129418;</div>
+      <div class="fox-locked-title">Sign in first.</div>
+      <div class="fox-locked-sub">FoxShell needs a KluxOS account.</div>
+    </div>
+    <div id="fox-shell" class="foxshell-shell" style="display:none">
+      <div id="fox-out" class="fox-out"></div>
+      <div class="fox-prompt-row">
+        <span class="fox-prompt">you<span class="fox-prompt-sep">@</span>kluxos<span class="fox-prompt-sep"> $</span></span>
+        <input id="fox-input" class="fox-input" autocomplete="off" spellcheck="false"
+               onkeydown="onFoxKey(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="foxshell.js"></script>
+</body>
+</html>

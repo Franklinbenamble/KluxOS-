@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bubbleFill" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="75%"  stop-color="#9FE4FF" stop-opacity="0.18"/>
+      <stop offset="92%"  stop-color="#5FC8FA" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+    </radialGradient>
+    <radialGradient id="bubbleSpec" cx="0.32" cy="0.28" r="0.22">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="60%"  stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bubbleSpec2" cx="0.7" cy="0.78" r="0.15">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#bubbleFill)"/>
+  <circle cx="100" cy="100" r="96" fill="url(#bubbleSpec)"/>
+  <circle cx="100" cy="100" r="96" fill="url(#bubbleSpec2)"/>
+</svg>

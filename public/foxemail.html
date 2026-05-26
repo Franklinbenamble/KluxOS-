@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FoxEmail</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds foxemail-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window center-window maximized foxemail-window">
+  <div class="title-bar">
+    <span class="title-text">&#128235;&#129418; FoxEmail &mdash; one inbox for everything</span>
+  </div>
+  <div class="window-body fe-body">
+    <div class="fe-sidebar">
+      <button class="fe-tab active" data-tab="mail"    onclick="feSwitchTab('mail')">
+        <span class="fe-tab-icon">&#9993;</span> Mail
+        <span class="fe-tab-badge" id="fe-badge-mail">0</span>
+      </button>
+      <button class="fe-tab" data-tab="friends"  onclick="feSwitchTab('friends')">
+        <span class="fe-tab-icon">&#10084;</span> Friend requests
+        <span class="fe-tab-badge" id="fe-badge-friends">0</span>
+      </button>
+      <button class="fe-tab" data-tab="guilds" onclick="feSwitchTab('guilds')">
+        <span class="fe-tab-icon">&#127754;</span> Guild invites
+        <span class="fe-tab-badge" id="fe-badge-guilds">0</span>
+      </button>
+      <div style="flex:1"></div>
+      <button class="btn small primary" onclick="feShowCompose()" style="margin-bottom:6px">&#9998; Compose</button>
+      <button id="fe-sound-btn" class="btn small" onclick="feToggleNotify()"
+              title="Toggle FoxEmail notification toasts" style="margin-bottom:6px">
+        <span id="fe-sound-label">&#128276; sound on</span>
+      </button>
+      <button class="btn small" onclick="feRefresh()">&#8635; Refresh</button>
+    </div>
+
+    <div class="fe-main">
+      <!-- MAIL TAB -->
+      <div class="fe-pane active" id="fe-pane-mail">
+        <div class="fe-mail-split">
+          <div class="fe-mail-list" id="fe-mail-list"></div>
+          <div class="fe-mail-detail" id="fe-mail-detail">
+            <div class="subtle" style="padding:24px; text-align:center">Pick a message to read it</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FRIEND REQUESTS -->
+      <div class="fe-pane" id="fe-pane-friends" style="display:none">
+        <div class="fe-list" id="fe-friends-list"></div>
+      </div>
+
+      <!-- GUILD INVITES -->
+      <div class="fe-pane" id="fe-pane-guilds" style="display:none">
+        <div class="fe-list" id="fe-guilds-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== COMPOSE DIALOG ============== -->
+<div id="fe-compose-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 640px; max-height: 92vh; overflow:auto;">
+    <div class="title-bar">
+      <span class="title-text">&#9998; New message</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="feCloseCompose()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <table class="form-table">
+        <tr><td>To:</td><td>
+          <input id="fe-cm-to" class="input" placeholder="username" autocomplete="off" oninput="feOnComposeToInput()">
+          <div id="fe-cm-to-suggest" class="mention-suggest" style="display:none; position:static; margin-top:2px;"></div>
+        </td></tr>
+        <tr><td>Subject:</td><td><input id="fe-cm-subject" class="input" maxlength="200"></td></tr>
+      </table>
+      <div class="rt-toolbar">
+        <button onclick="feRtCmd('bold')"><b>B</b></button>
+        <button onclick="feRtCmd('italic')"><i>I</i></button>
+        <button onclick="feRtCmd('underline')"><u>U</u></button>
+        <select onchange="feRtCmd('fontName', this.value); this.selectedIndex=0">
+          <option>Font…</option>
+          <option value="Tahoma">Tahoma</option>
+          <option value="Trebuchet MS">Trebuchet MS</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Comic Sans MS">Comic Sans MS</option>
+          <option value="Impact">Impact</option>
+          <option value="Georgia">Georgia</option>
+        </select>
+        <select onchange="feRtCmd('fontSize', this.value); this.selectedIndex=0" title="Size">
+          <option>Size…</option>
+          <option value="1">Tiny</option>
+          <option value="2">Small</option>
+          <option value="3">Normal</option>
+          <option value="4">Medium</option>
+          <option value="5">Large</option>
+          <option value="6">XL</option>
+          <option value="7">Huge</option>
+        </select>
+        <button onclick="feRtCmd('formatBlock', '<h2>')" title="Title — applies to the whole line"><b>T</b></button>
+        <button onclick="feRtCmd('formatBlock', '<h4>')" title="Subtitle"><b>t</b></button>
+        <button onclick="feRtCmd('formatBlock', '<p>')"  title="Body">P</button>
+        <button onclick="feRtCmd('formatBlock', '<blockquote>')" title="Quote">&ldquo;</button>
+        <input type="color" onchange="feRtCmd('foreColor', this.value)" title="Text color">
+        <button onclick="feComposeAttachImage()" title="Attach image">&#128247;</button>
+        <button onclick="feComposeAttachGiphy()" title="Search Giphy">&#127916;</button>
+        <button id="fe-mic-btn" onclick="feToggleVoiceRecord(event)" title="Record voice message">&#127908;</button>
+        <button onclick="feComposeAttachVideo()" title="Attach video">&#127909;</button>
+        <button onclick="feWrapClass('jiggle')"      title="Jiggle selected text">~ Jiggle</button>
+        <button onclick="feWrapClass('dance')"       title="Dance selected text">&#9835; Dance</button>
+        <button onclick="feWrapClass('nausea-text')" title="Nausea-fy selected text">&#127765; Nausea</button>
+        <button id="fe-emoji-btn" onclick="KluxEmoji.toggle({ editor: el('fe-cm-body'), anchor: this })" title="Emoji">&#128512;</button>
+        <span id="fe-voice-indicator" style="display:none; color:#b33; font-weight:bold; padding:2px 6px">
+          &#9679; REC <span id="fe-rec-time">0:00</span>
+        </span>
+      </div>
+      <div id="fe-cm-body" class="rt-editor" contenteditable="true" spellcheck="true"
+           data-placeholder="Type your message — use the toolbar for formatting, images, GIFs, voice, video…"></div>
+      <input type="file" id="fe-cm-image-file" accept="image/*" style="display:none" onchange="feOnComposeImagePicked()">
+      <input type="file" id="fe-cm-video-file" accept="video/*" style="display:none" onchange="feOnComposeVideoPicked()">
+      <div class="msg" id="fe-cm-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="feSendCompose()">Send &#10148;</button>
+        <button class="btn" onclick="feCloseCompose()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== GIPHY PICKER ============== -->
+<div id="fe-giphy-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width:600px; max-height:80vh; overflow:hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#128269; Pick a GIF</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="feCloseGiphy()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div style="display:flex; gap:6px; margin-bottom:8px">
+        <input id="fe-giphy-q" class="input" placeholder="Search Giphy..." onkeydown="if(event.key==='Enter') feGiphySearch()">
+        <button class="btn primary" onclick="feGiphySearch()">Search</button>
+      </div>
+      <div id="fe-giphy-msg" class="msg"></div>
+      <div id="fe-giphy-res" class="giphy-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="klux-emoji.js"></script>
+<script src="klux-rich-insert.js"></script>
+<script src="klux-osinfo.js"></script>
+<script src="klux-notify.js"></script>
+<script>
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function getUser() { try { return JSON.parse(localStorage.getItem('kluxUser')||'null'); } catch(e){return null;} }
+function getToken() { return localStorage.getItem('kluxToken')||''; }
+
+const FE = { tab: 'mail', data: null, selected: null };
+
+function feSwitchTab(t) {
+  FE.tab = t;
+  document.querySelectorAll('.fe-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('.fe-pane').forEach(p => p.style.display = 'none');
+  el('fe-pane-' + t).style.display = (t === 'mail') ? 'block' : 'block';
+  el('fe-pane-' + t).classList.add('active');
+  paint();
+}
+
+async function api(path, body) {
+  const me = (getUser()||{}).username || '';
+  try {
+    const r = await fetch(path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({me, token: getToken()}, body||{}))
+    });
+    const d = await r.json();
+    if (!r.ok) return { _err: d.error || ('HTTP ' + r.status) };
+    return d;
+  } catch (e) { return { _err: e.message }; }
+}
+
+async function feRefresh() {
+  if (!getUser()) {
+    el('fe-mail-list').innerHTML = '<div class="subtle" style="padding:14px">Sign in via KluxOS first.</div>';
+    return;
+  }
+  const d = await api('/api/notifications');
+  if (d._err) {
+    el('fe-mail-list').innerHTML = '<div class="msg">Could not load: ' + esc(d._err) + '</div>';
+    return;
+  }
+  // Detect newly-arrived items vs last poll → bump KluxNotify counter.
+  const prev = FE._prevCounts || { unread_dm: 0, friend_requests: 0, guild_invites: 0, guild_join_requests: 0 };
+  FE.data = d;
+  const c = d.counts || {};
+  const guildBadge = (c.guild_invites || 0) + (c.guild_join_requests || 0);
+  el('fe-badge-mail').textContent    = c.unread_dm || 0;
+  el('fe-badge-friends').textContent = c.friend_requests || 0;
+  el('fe-badge-guilds').textContent  = guildBadge;
+  el('fe-badge-mail').style.display    = c.unread_dm        ? '' : 'none';
+  el('fe-badge-friends').style.display = c.friend_requests  ? '' : 'none';
+  el('fe-badge-guilds').style.display  = guildBadge         ? '' : 'none';
+  // Bump OS notification for any new arrivals since the last poll.
+  if (FE._prevCounts && window.KluxNotify) {
+    const dDm     = Math.max(0, (c.unread_dm        || 0) - (prev.unread_dm        || 0));
+    const dFriend = Math.max(0, (c.friend_requests  || 0) - (prev.friend_requests  || 0));
+    const dInv    = Math.max(0, (c.guild_invites    || 0) - (prev.guild_invites    || 0));
+    const dJoin   = Math.max(0, (c.guild_join_requests || 0) - (prev.guild_join_requests || 0));
+    const total = dDm + dFriend + dInv + dJoin;
+    if (total > 0) {
+      const bits = [];
+      if (dDm)     bits.push(dDm     + ' new mail');
+      if (dFriend) bits.push(dFriend + ' friend request' + (dFriend === 1 ? '' : 's'));
+      if (dInv)    bits.push(dInv    + ' guild invite'   + (dInv    === 1 ? '' : 's'));
+      if (dJoin)   bits.push(dJoin   + ' join request'   + (dJoin   === 1 ? '' : 's'));
+      KluxNotify.bump('foxemail', { by: total,
+        title: 'FoxEmail',
+        text: bits.join(' · '),
+      });
+    }
+  }
+  FE._prevCounts = {
+    unread_dm: c.unread_dm || 0,
+    friend_requests: c.friend_requests || 0,
+    guild_invites: c.guild_invites || 0,
+    guild_join_requests: c.guild_join_requests || 0,
+  };
+  _fePaintSoundBtn();
+  paint();
+}
+function _fePaintSoundBtn() {
+  const lbl = el('fe-sound-label');
+  if (!lbl || !window.KluxNotify) return;
+  const on = KluxNotify.isSoundOn('foxemail');
+  lbl.innerHTML = on ? '&#128276; sound on' : '&#128263; silent';
+}
+function feToggleNotify() {
+  if (!window.KluxNotify) return;
+  KluxNotify.toggleSound('foxemail');
+  _fePaintSoundBtn();
+}
+
+function paint() {
+  const d = FE.data; if (!d) return;
+  // Mail list
+  const ml = el('fe-mail-list');
+  const inbox = d.inbox || [];
+  if (!inbox.length) {
+    ml.innerHTML = '<div class="subtle" style="padding:14px">No messages yet. Friends can write to you from Klux Messenger → Compose.</div>';
+  } else {
+    ml.innerHTML = inbox.map(m => {
+      const ts = new Date(m.ts * 1000).toLocaleString();
+      return `<button class="fe-row${!m.read ? ' unread' : ''}${FE.selected===m.id?' selected':''}" onclick="feOpenMail('${esc(m.id)}')">
+        <span class="fe-row-icon">${m.read ? '&#9993;' : '<b>&#9993;</b>'}</span>
+        <div style="flex:1; min-width:0">
+          <div class="fe-row-title">${esc(m.from)} <span class="fe-row-sub">&middot; ${esc(ts)}</span></div>
+          <div class="fe-row-snippet">${esc(m.subject || '(no subject)')}</div>
+        </div>
+      </button>`;
+    }).join('');
+  }
+
+  // Friend requests
+  const fl = el('fe-friends-list');
+  const reqs = d.friend_requests || [];
+  fl.innerHTML = reqs.length === 0
+    ? '<div class="subtle" style="padding:14px">No pending friend requests.</div>'
+    : reqs.map(r => `
+      <div class="fe-req-card">
+        <div class="fe-req-icon">&#10084;</div>
+        <div style="flex:1">
+          <div class="fe-req-title"><b>${esc(r.from)}</b> wants to be your friend</div>
+          <div class="fe-req-sub">requested ${esc(new Date(r.ts * 1000).toLocaleString())}</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small aero-accept" onclick="feFriendDecide('${esc(r.from)}', 'accept')">&#10003; Accept</button>
+          <button class="btn small aero-decline" onclick="feFriendDecide('${esc(r.from)}', 'decline')">&#10005; Decline</button>
+        </div>
+      </div>
+    `).join('');
+
+  // Guild invites — two kinds in one feed:
+  //   1) Invites someone sent TO me   (guild_invites)
+  //   2) Join requests sent TO MY guild by non-members (guild_join_requests)
+  const gl = el('fe-guilds-list');
+  const invites = d.guild_invites || [];
+  const joins   = d.guild_join_requests || [];
+  if (!invites.length && !joins.length) {
+    gl.innerHTML = '<div class="subtle" style="padding:14px">No pending guild invites or join requests.</div>';
+  } else {
+    const inviteHtml = invites.map(g => `
+      <div class="fe-req-card" style="border-left-color:${g.guild_color||'#1F70CC'}">
+        <img class="fe-guild-logo" src="${g.guild_logo || '/icons/pessenger.svg'}" onerror="this.src='/icons/pessenger.svg'">
+        <div style="flex:1">
+          <div class="fe-req-title"><span class="fe-pill" style="display:inline-block; padding:1px 6px; border-radius:8px; color:#fff; font-size:10px; margin-right:6px; vertical-align:middle; background:${g.guild_color||'#1F70CC'}">Invite to you</span>
+            <b style="color:${g.guild_color||'#1F70CC'}">${esc(g.guild_name)}</b> invited you in!</div>
+          <div class="fe-req-sub">Sent by ${esc(g.from)} on ${esc(new Date(g.ts * 1000).toLocaleString())}</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small aero-accept"  onclick="feGuildDecide('${esc(g.guild_id)}', 'accept')">&#10003; Join</button>
+          <button class="btn small aero-decline" onclick="feGuildDecide('${esc(g.guild_id)}', 'decline')">&#10005; Decline</button>
+        </div>
+      </div>
+    `).join('');
+    const joinHtml = joins.map(j => `
+      <div class="fe-req-card" style="border-left-color:${j.guild_color||'#1F70CC'}">
+        <img class="fe-guild-logo" src="${j.guild_logo || '/icons/pessenger.svg'}" onerror="this.src='/icons/pessenger.svg'">
+        <div style="flex:1">
+          <div class="fe-req-title"><span class="fe-pill" style="display:inline-block; padding:1px 6px; border-radius:8px; color:#fff; font-size:10px; margin-right:6px; vertical-align:middle; background:#8a3b3b">Join request</span>
+            <b>${esc(j.from)}</b> wants to join your guild
+            <b style="color:${j.guild_color||'#1F70CC'}">${esc(j.guild_name)}</b></div>
+          <div class="fe-req-sub">${esc(new Date(j.ts * 1000).toLocaleString())}</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small aero-accept"  onclick="feGuildJoinDecide('${esc(j.guild_id)}','${esc(j.from)}','accept')">&#10003; Accept</button>
+          <button class="btn small aero-decline" onclick="feGuildJoinDecide('${esc(j.guild_id)}','${esc(j.from)}','decline')">&#10005; Decline</button>
+        </div>
+      </div>
+    `).join('');
+    gl.innerHTML = inviteHtml + joinHtml;
+  }
+}
+
+function feOpenMail(id) {
+  FE.selected = id;
+  const m = (FE.data.inbox || []).find(x => x.id === id);
+  if (!m) return;
+  const ts = new Date(m.ts * 1000).toLocaleString();
+  el('fe-mail-detail').innerHTML = `
+    <div class="fe-mail-header">
+      <div><b>From:</b> <span class="klux-name-clickable" style="cursor:pointer;text-decoration:underline" onclick="window.KluxProfile && KluxProfile.open('${esc(m.from)}')">${esc(m.from)}</span></div>
+      <div><b>Subject:</b> ${esc(m.subject || '(no subject)')}</div>
+      <div class="subtle">${esc(ts)}</div>
+    </div>
+    <div class="fe-mail-body">${m.body_html || ''}</div>
+  `;
+  // Mark read
+  if (!m.read) {
+    m.read = true;
+    api('/api/dm/read', { id }).then(() => { paint(); });
+  } else {
+    paint();
+  }
+}
+
+async function feFriendDecide(other, decision) {
+  const path = decision === 'accept' ? '/api/friend/accept' : '/api/friend/decline';
+  const r = await api(path, { other });
+  if (r._err) alert(r._err);
+  feRefresh();
+}
+
+async function feGuildDecide(gid, decision) {
+  const r = await api('/api/guild/respond-invite', { id: gid, decision });
+  if (r._err) alert(r._err);
+  feRefresh();
+}
+
+async function feGuildJoinDecide(gid, fromUser, decision) {
+  const r = await api('/api/guild/respond-join', { guild_id: gid, from: fromUser, decision });
+  if (r._err) alert(r._err);
+  feRefresh();
+}
+
+window.addEventListener('load', () => {
+  feRefresh();
+  if (window.KluxNotify) KluxNotify.reset('foxemail');
+});
+window.addEventListener('storage', (e) => {
+  if (e.key === 'kluxUser' || e.key === 'kluxToken') feRefresh();
+});
+// Re-poll every 15s while open
+setInterval(feRefresh, 15000);
+
+// ============================================================
+// COMPOSE — mirrors Klux Messenger compose (image, Giphy) and
+// adds voice + video. Sends via /api/dm/send, media via /api/upload.
+// ============================================================
+function feShowCompose(to, subject) {
+  const dlg = el('fe-compose-dialog');
+  document.body.appendChild(dlg);
+  dlg.style.display = 'flex';
+  el('fe-cm-to').value = to || '';
+  el('fe-cm-subject').value = subject || '';
+  el('fe-cm-body').innerHTML = '';
+  el('fe-cm-msg').textContent = '';
+}
+function feCloseCompose() {
+  // If a recording is in progress, abort it cleanly so the mic mute icon goes back.
+  if (_feVoiceRecorder) { try { _feVoiceRecorder.stop(); } catch (e) {} }
+  el('fe-compose-dialog').style.display = 'none';
+}
+
+function feRtCmd(cmd, value) {
+  el('fe-cm-body').focus();
+  try { document.execCommand(cmd, false, value); } catch (e) {}
+}
+
+function feInsertIntoEditor(html) {
+  const editor = el('fe-cm-body');
+  if (window.KluxRichInsert) {
+    window.KluxRichInsert.insertHTML(editor, html);
+    return;
+  }
+  editor.focus();
+  try { document.execCommand('insertHTML', false, html); }
+  catch (e) { editor.innerHTML += html; }
+}
+
+function feWrapClass(klass) {
+  el('fe-cm-body').focus();
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) {
+    el('fe-cm-msg').textContent = 'Select some text first to apply ' + klass + '.';
+    return;
+  }
+  const range = sel.getRangeAt(0);
+  const span = document.createElement('span');
+  span.className = klass;
+  try {
+    span.appendChild(range.extractContents());
+    range.insertNode(span);
+    sel.removeAllRanges();
+    el('fe-cm-msg').textContent = '';
+  } catch (e) {
+    el('fe-cm-msg').textContent = 'Could not apply ' + klass + ': ' + e.message;
+  }
+}
+
+function feOnComposeToInput() {
+  const v = el('fe-cm-to').value.trim().toLowerCase();
+  const c = el('fe-cm-to-suggest');
+  if (!v) { c.style.display = 'none'; return; }
+  const candidates = (_feUsers || [])
+    .filter(u => u.toLowerCase() !== ((getUser()||{}).username||'').toLowerCase()
+              && u.toLowerCase().startsWith(v))
+    .slice(0, 6);
+  if (!candidates.length) { c.style.display = 'none'; return; }
+  c.style.display = '';
+  c.innerHTML = candidates.map(u =>
+    `<div class="mention-suggest-row" onmousedown="event.preventDefault(); el('fe-cm-to').value='${esc(u)}'; el('fe-cm-to-suggest').style.display='none'; el('fe-cm-subject').focus()">
+       <span>&#9786; ${esc(u)}</span>
+     </div>`).join('');
+}
+
+let _feUsers = [];
+async function feLoadUsers() {
+  try {
+    const d = await api('/api/users-list');
+    if (d && d.users) _feUsers = d.users.map(u => u.username);
+  } catch (e) {}
+}
+feLoadUsers();
+
+async function feSendCompose() {
+  const to = el('fe-cm-to').value.trim();
+  const subject = el('fe-cm-subject').value.trim();
+  const body_html = el('fe-cm-body').innerHTML.trim();
+  if (!to) { el('fe-cm-msg').textContent = 'Recipient required'; return; }
+  if (!body_html) { el('fe-cm-msg').textContent = 'Message body is empty'; return; }
+  el('fe-cm-msg').textContent = 'Sending…';
+  const r = await api('/api/dm/send', { to, subject, body_html });
+  if (r._err) { el('fe-cm-msg').textContent = r._err; return; }
+  el('fe-cm-msg').textContent = 'Sent.';
+  setTimeout(() => { feCloseCompose(); feRefresh(); }, 600);
+}
+
+// ---- Image attach ----
+function feComposeAttachImage() { el('fe-cm-image-file').click(); }
+async function feOnComposeImagePicked() {
+  const f = el('fe-cm-image-file').files[0];
+  if (!f) return;
+  if (f.size > 10_000_000) { el('fe-cm-msg').textContent = 'Image too large (max 10 MB)'; return; }
+  el('fe-cm-msg').textContent = 'Uploading image…';
+  const dataUrl = await _feReadFile(f);
+  const d = await _feUpload('image', dataUrl);
+  if (d._err) { el('fe-cm-msg').textContent = d._err; }
+  else {
+    feInsertIntoEditor(`<img src="${d.url}" alt="" style="max-width:320px">`);
+    el('fe-cm-msg').textContent = '';
+  }
+  el('fe-cm-image-file').value = '';
+}
+
+// ---- Video attach ----
+function feComposeAttachVideo() { el('fe-cm-video-file').click(); }
+async function feOnComposeVideoPicked() {
+  const f = el('fe-cm-video-file').files[0];
+  if (!f) return;
+  if (f.size > 100_000_000) { el('fe-cm-msg').textContent = 'Video too large (max 100 MB)'; return; }
+  el('fe-cm-msg').textContent = 'Uploading video…';
+  const dataUrl = await _feReadFile(f);
+  const d = await _feUpload('video', dataUrl);
+  if (d._err) { el('fe-cm-msg').textContent = d._err; }
+  else {
+    feInsertIntoEditor(`<video src="${d.url}" controls style="max-width:360px"></video>`);
+    el('fe-cm-msg').textContent = '';
+  }
+  el('fe-cm-video-file').value = '';
+}
+
+// ---- Voice record (toggle) — lifted from chat.js, adapted for compose ----
+let _feVoiceRecorder = null;
+let _feVoiceChunks = [];
+let _feVoiceStartTs = 0;
+let _feVoiceTimer = null;
+let _feVoiceStream = null;
+let _feVoiceMime = '';
+
+async function feToggleVoiceRecord(ev) {
+  if (ev) ev.preventDefault();
+  if (_feVoiceRecorder) { _feStopVoice(); return; }
+  try {
+    _feVoiceStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    alert('Microphone permission denied or not available: ' + e.message);
+    return;
+  }
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+  _feVoiceMime = candidates.find(t =>
+    window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  try {
+    _feVoiceRecorder = _feVoiceMime
+      ? new MediaRecorder(_feVoiceStream, { mimeType: _feVoiceMime })
+      : new MediaRecorder(_feVoiceStream);
+  } catch (e) {
+    alert('This browser cannot record voice messages: ' + e.message);
+    _feVoiceStream.getTracks().forEach(t => t.stop());
+    _feVoiceStream = null;
+    return;
+  }
+  _feVoiceChunks = [];
+  _feVoiceRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) _feVoiceChunks.push(e.data); };
+  _feVoiceRecorder.onstop = _feOnVoiceStopped;
+  _feVoiceRecorder.start();
+  _feVoiceStartTs = Date.now();
+  el('fe-mic-btn').classList.add('recording');
+  el('fe-voice-indicator').style.display = '';
+  _feVoiceTimer = setInterval(() => {
+    const sec = Math.floor((Date.now() - _feVoiceStartTs) / 1000);
+    const mm = Math.floor(sec / 60), ss = sec % 60;
+    el('fe-rec-time').textContent = mm + ':' + String(ss).padStart(2, '0');
+    if (sec >= 120) _feStopVoice();  // 2-min safety cap for emails
+  }, 250);
+}
+function _feStopVoice() {
+  if (!_feVoiceRecorder) return;
+  try { _feVoiceRecorder.stop(); } catch (e) {}
+  if (_feVoiceStream) { _feVoiceStream.getTracks().forEach(t => t.stop()); _feVoiceStream = null; }
+  if (_feVoiceTimer) { clearInterval(_feVoiceTimer); _feVoiceTimer = null; }
+  el('fe-mic-btn').classList.remove('recording');
+  el('fe-voice-indicator').style.display = 'none';
+}
+async function _feOnVoiceStopped() {
+  const blob = new Blob(_feVoiceChunks, { type: (_feVoiceRecorder && _feVoiceRecorder.mimeType) || _feVoiceMime || 'audio/webm' });
+  _feVoiceRecorder = null;
+  _feVoiceChunks = [];
+  if (!blob.size || (Date.now() - _feVoiceStartTs) < 400) {
+    el('fe-cm-msg').textContent = 'Recording too short — hold a bit longer.';
+    return;
+  }
+  el('fe-cm-msg').textContent = 'Uploading voice…';
+  const dataUrl = await new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.readAsDataURL(blob);
+  });
+  const d = await _feUpload('audio', dataUrl);
+  if (d._err) { el('fe-cm-msg').textContent = d._err; return; }
+  feInsertIntoEditor(`<audio src="${d.url}" controls></audio>`);
+  el('fe-cm-msg').textContent = '';
+}
+
+// ---- Giphy ----
+function feComposeAttachGiphy() {
+  const dlg = el('fe-giphy-dialog');
+  document.body.appendChild(dlg);
+  dlg.style.display = 'flex';
+  el('fe-giphy-msg').textContent = '';
+  el('fe-giphy-res').innerHTML = '';
+  el('fe-giphy-q').value = '';
+  feGiphyTrending();
+}
+function feCloseGiphy() { el('fe-giphy-dialog').style.display = 'none'; }
+async function feGiphySearch() {
+  const q = el('fe-giphy-q').value.trim();
+  if (!q) return feGiphyTrending();
+  el('fe-giphy-msg').textContent = 'Searching…';
+  try {
+    const r = await fetch(`/api/giphy/search?q=${encodeURIComponent(q)}&limit=24&rating=pg-13`);
+    const d = await r.json();
+    if (!r.ok || !d.data) { el('fe-giphy-msg').textContent = 'Giphy error: ' + (d.error || d.message || r.status); return; }
+    _fePaintGiphy(d.data);
+  } catch (e) { el('fe-giphy-msg').textContent = 'Network: ' + e.message; }
+}
+async function feGiphyTrending() {
+  el('fe-giphy-msg').textContent = 'Loading trending…';
+  try {
+    const r = await fetch('/api/giphy/trending?limit=24&rating=pg-13');
+    const d = await r.json();
+    if (!r.ok || !d.data) { el('fe-giphy-msg').textContent = 'Giphy error: ' + (d.error || d.message || r.status); return; }
+    _fePaintGiphy(d.data);
+  } catch (e) { el('fe-giphy-msg').textContent = 'Network: ' + e.message; }
+}
+function _fePaintGiphy(items) {
+  el('fe-giphy-msg').textContent = items.length + ' result(s) — click to insert';
+  const c = el('fe-giphy-res');
+  c.innerHTML = '';
+  for (const it of items) {
+    const url = (it.images && it.images.fixed_width && it.images.fixed_width.url) || it.url;
+    const fullUrl = (it.images && it.images.original && it.images.original.url) || url;
+    const im = document.createElement('img');
+    im.src = url; im.className = 'giphy-thumb'; im.title = it.title || '';
+    im.onclick = () => { feInsertIntoEditor(`<img src="${fullUrl}" alt="" style="max-width:300px">`); feCloseGiphy(); };
+    c.appendChild(im);
+  }
+}
+
+// ---- helpers ----
+function _feReadFile(f) {
+  return new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.readAsDataURL(f);
+  });
+}
+async function _feUpload(kind, dataUrl) {
+  try {
+    const r = await fetch('/api/upload', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ me: (getUser()||{}).username, token: getToken(), kind, data: dataUrl })
+    });
+    const d = await r.json();
+    if (!r.ok) return { _err: d.error || ('HTTP ' + r.status) };
+    return d;
+  } catch (e) { return { _err: e.message }; }
+}
+</script>
+</body>
+</html>

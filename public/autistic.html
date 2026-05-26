@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Autistic — dancing images</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds autistic-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window autistic-window maximized">
+  <div class="title-bar">
+    <span class="title-text">&#127925; Autistic &mdash; dancing image gallery</span>
+  </div>
+  <div class="window-body autistic-bodybox">
+
+    <div class="autistic-toolbar">
+      <button class="btn small primary" onclick="auPickFiles()">&#128206; Upload images</button>
+      <input id="au-file" type="file" accept="image/*" multiple style="display:none" onchange="auOnPicked()">
+      <button class="btn small" onclick="auRandomize()">&#127922; Re-roll dances</button>
+      <span style="flex:1"></span>
+      <label class="settings-toggle" style="font-size:11px;color:#1A4F94">
+        <input type="checkbox" id="au-go-hard" onchange="auApplyHardClass()"> chaos mode
+      </label>
+      <button class="btn small danger" onclick="auClearAll()">&#128465; Clear all</button>
+    </div>
+
+    <div id="au-dropzone" class="autistic-dropzone"
+         ondragover="event.preventDefault(); this.classList.add('over')"
+         ondragleave="this.classList.remove('over')"
+         ondrop="auOnDrop(event)">
+      <div class="autistic-dropzone-hint">
+        Drop images here, or click <b>Upload images</b>.<br>
+        PNG cutouts (transparent backgrounds) are kept as-is — only the visible
+        bits will dance.
+      </div>
+    </div>
+
+    <div class="autistic-grid" id="au-grid"></div>
+
+    <div class="autistic-msg" id="au-msg"></div>
+  </div>
+</div>
+
+<script src="autistic.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Klux Notepad</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds notepad-body">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window center-window maximized notepad-window">
+  <div class="title-bar">
+    <span class="title-text">&#128221; Klux Notepad</span>
+  </div>
+  <div class="window-body notepad-body-inner">
+    <div class="np-toolbar">
+      <button class="btn small" onclick="npNew()">&#128196; New</button>
+      <button class="btn small" onclick="npSave()">&#128190; Save</button>
+      <button class="btn small" onclick="npDelete()">&#128465; Delete</button>
+      <input id="np-title" class="input" placeholder="Untitled note..." maxlength="80">
+      <span style="flex:1"></span>
+      <select id="np-files" class="input" onchange="npLoad(this.value)">
+        <option value="">— open a saved note —</option>
+      </select>
+    </div>
+    <textarea id="np-body" class="np-body" placeholder="Type here…"></textarea>
+    <div class="np-statusbar">
+      <span id="np-status">Ready.</span>
+      <span style="flex:1"></span>
+      <span id="np-counts" class="subtle"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+function el(id) { return document.getElementById(id); }
+function npStorage() {
+  try { return JSON.parse(localStorage.getItem('kluxNotepad') || '{}'); }
+  catch (e) { return {}; }
+}
+function npSaveStorage(s) { localStorage.setItem('kluxNotepad', JSON.stringify(s)); }
+
+function npListFiles() {
+  const s = npStorage();
+  const sel = el('np-files');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— open a saved note —</option>' +
+    Object.keys(s).sort().map(k => `<option value="${k.replace(/"/g,'&quot;')}">${k}</option>`).join('');
+  sel.value = cur;
+}
+function npNew() {
+  el('np-title').value = '';
+  el('np-body').value = '';
+  el('np-status').textContent = 'New blank note.';
+  updateCounts();
+}
+function npSave() {
+  const t = el('np-title').value.trim() || 'Untitled';
+  const b = el('np-body').value;
+  const s = npStorage();
+  s[t] = { body: b, savedAt: new Date().toISOString() };
+  npSaveStorage(s);
+  npListFiles();
+  el('np-files').value = t;
+  el('np-status').textContent = 'Saved "' + t + '"  ·  ' + new Date().toLocaleTimeString();
+}
+function npLoad(name) {
+  if (!name) return;
+  const s = npStorage();
+  const n = s[name];
+  if (!n) return;
+  el('np-title').value = name;
+  el('np-body').value = n.body;
+  el('np-status').textContent = 'Loaded "' + name + '"  ·  saved ' + (n.savedAt || '?');
+  updateCounts();
+}
+function npDelete() {
+  const t = el('np-title').value.trim();
+  if (!t) { el('np-status').textContent = 'Pick a saved note to delete.'; return; }
+  if (!confirm('Delete "' + t + '" permanently?')) return;
+  const s = npStorage();
+  delete s[t];
+  npSaveStorage(s);
+  npNew();
+  npListFiles();
+  el('np-status').textContent = 'Deleted "' + t + '".';
+}
+function updateCounts() {
+  const b = el('np-body').value;
+  const lines = b ? b.split('\n').length : 0;
+  const words = b.trim() ? b.trim().split(/\s+/).length : 0;
+  el('np-counts').textContent = `${b.length} chars · ${words} words · ${lines} lines`;
+}
+el('np-body').addEventListener('input', updateCounts);
+window.addEventListener('load', () => { npListFiles(); updateCounts(); });
+</script>
+</body>
+</html>

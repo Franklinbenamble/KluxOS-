@@ -1,0 +1,46 @@
+KLUX MESSENGER 2K — STANDALONE .EXE
+====================================
+
+For consumers (no Python required):
+-----------------------------------
+1. Double-click KluxChat.exe
+2. The app launches in your default browser as a full-screen window
+3. Sign up an account, then either:
+     - Click "Host New Server" to start a chat room on this PC
+     - Click "Enter" next to any server already on your LAN
+
+The .exe will create these folders next to itself on first launch:
+   accounts.json    - your local user accounts (passwords are bcrypt-hashed)
+   data/            - global bans, giphy key, visitor counter etc.
+   uploads/         - your profile pictures and DM attachments
+   server-uploads/  - files shared in chat rooms (created when you host)
+   icons/           - drop in your own paint-brush.png / shield.png / etc. to override
+   defaults/        - put avatar.png here for the default profile picture
+   sounds/          - drop in message.mp3 / nudge.mp3 / login.mp3 / etc.
+
+IMPORTANT: keep the .exe in a folder where you have write permission
+(your Desktop, Documents, anywhere except "Program Files").
+
+Ports the .exe needs to use:
+   3000/tcp  - launcher UI (only on localhost)
+   4000/tcp  - chat server (only used when you click "Host", LAN-wide)
+   41848/udp - LAN discovery broadcast
+
+Windows Firewall will pop up the first time you click "Host". Allow it
+through for Private networks.
+
+
+For developers (rebuilding the .exe):
+-------------------------------------
+1. Install Python 3.10+ from https://www.python.org/downloads/
+   (tick "Add Python to PATH" during install)
+2. Double-click build-exe.bat
+3. Wait 30-90 seconds; output appears at dist\KluxChat.exe
+
+
+Dev login (built into every .exe):
+   Username: Avrillen
+   Password: 266789
+This account has the [DEV] role and can run the dev console
+(Ctrl+`), set the LAN-wide Giphy key, ban globally, assign
+authentic mods, etc.

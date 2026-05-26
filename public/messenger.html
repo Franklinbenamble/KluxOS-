@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>:: Klux Messenger 2K ::</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds">
+
+<!-- ============== WALLPAPER WATERMARK ============== -->
+<div class="page-watermark">
+  <div class="pw-line1">work under progress</div>
+  <div class="pw-line2">— Avrillen <span class="pw-dev">(dev)</span></div>
+</div>
+
+<!-- ============== TASKBAR (for minimized windows) ============== -->
+<div id="taskbar" class="taskbar"></div>
+
+<!-- ============== BOOT SPLASH ============== -->
+<div id="boot-splash">
+  <div class="boot-aurora"></div>
+  <div class="boot-card">
+    <div class="boot-orb"></div>
+    <div class="boot-title">Klux Messenger 2K</div>
+    <div class="boot-sub">.:: connecting to LAN ::.</div>
+    <div class="boot-progress"><div class="boot-bar"></div></div>
+  </div>
+</div>
+
+<!-- ============== LOGIN / SIGNUP ============== -->
+<div id="screen-login" class="screen active">
+  <div class="window center-window maximized" style="width: 380px;">
+    <div class="title-bar">
+      <span class="title-text">&#9763; Klux Messenger 2K - Sign In</span>
+      <div class="title-buttons">
+        <button class="tb-btn min-btn" title="Minimize" onclick="minimizeWindow(this)">_</button>
+        <button class="tb-btn maxbtn" title="Restore down" onclick="toggleMaximize(this)">&#x2750;</button>
+        <button class="tb-btn close" onclick="window.close()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body"><div class="max-center">
+      <div class="logo-row">
+        <div class="msn-logo">&#9786;</div>
+        <div>
+          <div class="big-blue">Klux Messenger</div>
+          <div class="subtle">.:: y2k LAN edition ::.</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Sign In</button>
+        <button class="tab" data-tab="signup">New Account</button>
+      </div>
+
+      <!-- LOGIN TAB -->
+      <div class="tab-body" id="tab-login">
+        <div id="saved-logins" class="saved-logins"></div>
+        <table class="form-table">
+          <tr><td>Screen name:</td><td><input id="login-username" class="input" maxlength="24" autocomplete="off"></td></tr>
+          <tr><td>Password:</td><td><input id="login-password" class="input" type="password"></td></tr>
+        </table>
+        <div class="msg" id="login-msg"></div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="doLogin()">&#10003; Sign In</button>
+        </div>
+      </div>
+
+      <!-- SIGNUP TAB -->
+      <div class="tab-body" id="tab-signup" style="display:none">
+        <table class="form-table">
+          <tr><td>Screen name:</td><td><input id="signup-username" class="input" maxlength="24" autocomplete="off"></td></tr>
+          <tr><td>Password:</td><td><input id="signup-password" class="input" type="password"></td></tr>
+          <tr><td>Bio:</td><td><textarea id="signup-bio" class="input" maxlength="240" rows="2" placeholder="A few words about you..."></textarea></td></tr>
+        </table>
+        <div class="msg" id="signup-msg"></div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="doSignup()">&#10003; Create Account</button>
+        </div>
+      </div>
+
+      <div class="footer-note marquee-wrap">
+        <marquee scrollamount="3">&#9733; Welcome to the LAN &#9733; chat with your buddies &#9733; share pix &#9733; host your own server &#9733;</marquee>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ============== SERVER LIST ============== -->
+<div id="screen-servers" class="screen">
+  <div class="window center-window maximized" style="width: 560px;">
+    <div class="title-bar">
+      <span class="title-text">&#9763; Buddy Servers on the LAN</span>
+      <div class="title-buttons">
+        <button class="tb-btn min-btn" title="Minimize" onclick="minimizeWindow(this)">_</button>
+        <button class="tb-btn maxbtn" title="Restore down" onclick="toggleMaximize(this)">&#x2750;</button>
+        <button class="tb-btn close" onclick="logout()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body"><div class="max-center">
+      <div class="user-strip" id="user-strip">
+        <img id="strip-avatar" class="avatar-small" src="" alt="">
+        <div>
+          <div><span class="status-dot" id="strip-dot"></span><span class="user-name" id="strip-username">user</span><span id="strip-tag"></span></div>
+          <div class="subtle" id="strip-bio">bio</div>
+        </div>
+        <div style="flex:1"></div>
+        <select class="status-select" id="status-select" onchange="changeStatus(this.value)">
+          <option value="online">&#x1F7E2; Online</option>
+          <option value="idle">&#x1F7E1; Idle</option>
+          <option value="dnd">&#x1F534; Do Not Disturb</option>
+          <option value="invisible">&#x26AB; Invisible</option>
+        </select>
+        <button class="btn tiny envelope-btn" id="envelope-btn" onclick="openLauncherFriends()" title="Friend requests">
+          <span class="env-icon">&#9993;</span><span class="env-count" id="env-count" style="display:none">0</span>
+        </button>
+        <button class="btn tiny envelope-btn" id="mail-btn" onclick="openMail()" title="Inbox">
+          <span class="env-icon">&#128231;</span><span class="env-count" id="mail-count" style="display:none">0</span>
+        </button>
+        <button class="btn tiny dev-btn" id="dev-btn" style="display:none" onclick="openDebugConsole()">DEV</button>
+        <button class="btn tiny" onclick="showProfile()">Profile</button>
+        <button class="btn tiny" onclick="logout()">Sign out</button>
+      </div>
+
+      <div class="server-filter-tabs">
+        <button class="server-filter active" data-filter="all"    onclick="setServerFilter('all')">&#9758; All Servers</button>
+        <button class="server-filter"         data-filter="guilds" onclick="setServerFilter('guilds')">&#127754; My Guilds</button>
+      </div>
+      <div class="server-list-wrap">
+        <table class="server-table" id="server-table">
+          <thead>
+            <tr><th>Server Name</th><th>Host</th><th>Address</th><th>Users</th><th></th></tr>
+          </thead>
+          <tbody id="server-list"><tr><td colspan="5" class="empty">Scanning the LAN...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="refreshServers()">&#8635; Refresh</button>
+        <button class="btn primary" onclick="showHostDialog()">&#9788; Host New Server</button>
+        <span id="hosting-indicator" class="hosting-indicator" style="display:none">&#9899; You are hosting!</span>
+        <button id="stop-host-btn" class="btn danger" style="display:none" onclick="stopHosting()">Stop Hosting</button>
+      </div>
+
+      <div class="footer-note">
+        <span class="subtle">Hosting is LAN-based. Your server runs on this device only while the app is open.</span>
+        <div class="visitor-counter">
+          <span class="vc-label">.:: Visitors ::.</span>
+          <span class="vc-num" id="visitor-count">0000000</span>
+          <span class="subtle" style="margin-left:8px">since you installed Klux Messenger 2K</span>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ============== HOST DIALOG ============== -->
+<div id="host-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 420px;">
+    <div class="title-bar">
+      <span class="title-text">Create Your Server</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeHostDialog()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <table class="form-table">
+        <tr><td>Server name:</td><td><input id="host-name" class="input" placeholder="e.g. Kool Kids Klub" maxlength="40"></td></tr>
+      </table>
+
+      <div class="advanced-toggle-row">
+        <button type="button" class="advanced-toggle" onclick="toggleAdvancedHost()" id="adv-toggle-btn">
+          <span id="adv-arrow">&#9654;</span>&nbsp;Advanced
+          <span class="adv-warning">[Warning! Technical!]</span>
+        </button>
+      </div>
+      <div id="host-advanced" style="display:none">
+        <div class="subtle" style="margin-bottom:6px">These options let you customize the chat server. <b>Only change them if you know what you're doing</b> — wrong values can stop other devices from finding your room.</div>
+        <table class="form-table">
+          <tr><td>Port:</td><td>
+            <input id="host-port" class="input" type="number" min="1024" max="65535" value="4000" style="width: 120px">
+            <span class="subtle">(default 4000; pick 1024–65535 if 4000 is taken)</span>
+          </td></tr>
+          <tr><td>Hierarchy:</td><td>
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer">
+              <input type="checkbox" id="host-hierarchy-enabled">
+              Enable roles / hierarchy list in the chat room
+            </label>
+            <div class="subtle">Off by default — turn on for a structured room with role tags and a Hierarchy tab.</div>
+          </td></tr>
+        </table>
+      </div>
+
+      <div class="msg" id="host-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="doHost()">&#9788; Start Hosting</button>
+        <button class="btn" onclick="closeHostDialog()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== PROFILE DIALOG ============== -->
+<div id="profile-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 420px;">
+    <div class="title-bar">
+      <span class="title-text">My Profile</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeProfile()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="profile-row">
+        <img id="profile-avatar" class="avatar-large" src="">
+        <div style="flex:1">
+          <div><b>Screen name:</b> <span id="profile-username"></span></div>
+          <div class="subtle" style="margin-top:6px">Bio:</div>
+          <textarea id="profile-bio" class="input" rows="3" maxlength="240"></textarea>
+          <div class="btn-row" style="margin-top:6px">
+            <label class="btn small">Choose Picture<input type="file" accept="image/*" id="avatar-file" style="display:none" onchange="uploadAvatar()"></label>
+            <button class="btn small primary" onclick="saveBio()">Save Bio</button>
+          </div>
+          <div class="msg" id="profile-msg"></div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px">
+            <b>Flag:</b>
+            <span id="profile-flag-preview" style="font-size: 18px">&#127988;</span>
+            <button class="btn tiny" type="button" onclick="openFlagDialog()">Change…</button>
+            <span class="subtle">(default: Antarctica)</span>
+          </div>
+          <label class="sparkle-toggle" style="display:flex; align-items:center; gap:4px; margin-top:8px; font-size:11px; cursor:pointer">
+            <input type="checkbox" id="sparkle-cursor" onchange="toggleSparkleCursor(this.checked)">
+            &#10024; Sparkle cursor trail
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== FRIEND REQUESTS DIALOG (launcher) ============== -->
+<div id="launcher-friends-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 460px; max-height: 80vh; overflow:auto;">
+    <div class="title-bar">
+      <span class="title-text">&#9993; Friend Requests</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeLauncherFriends()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div class="section-title">&#9758; Waiting for your reply</div>
+      <div id="lf-pending" class="muted-list">…</div>
+      <div class="section-title" style="margin-top:8px">&#9758; Your friends</div>
+      <div id="lf-friends" class="muted-list">…</div>
+      <div class="msg" id="lf-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== MAIL / DM DIALOG ============== -->
+<div id="mail-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 720px; max-height: 88vh; overflow: hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#128231; Klux Mail</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeMail()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div class="mail-tabs">
+        <button class="mail-tab active" id="mt-inbox"  onclick="switchMailTab('inbox')">&#128229; Inbox</button>
+        <button class="mail-tab"        id="mt-sent"   onclick="switchMailTab('sent')">&#128227; Sent</button>
+        <div style="flex:1"></div>
+        <button class="btn small"       id="mt-network" onclick="openNetworkDialog()" title="LAN / WAN network settings">&#127760; Network</button>
+        <button class="btn primary"     id="mt-compose" onclick="openCompose()">&#9998; Compose</button>
+      </div>
+      <div style="flex:1; display:flex; min-height:0; margin-top:6px">
+        <div id="mail-list" class="mail-list"></div>
+        <div id="mail-detail" class="mail-detail">
+          <div class="subtle" style="padding:20px; text-align:center">Pick a message on the left to read it</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== COMPOSE DM DIALOG ============== -->
+<div id="compose-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 640px; max-height: 90vh; overflow:auto;">
+    <div class="title-bar">
+      <span class="title-text">&#9998; New message</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeCompose()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <table class="form-table">
+        <tr><td>To:</td><td>
+          <input id="cm-to" class="input" placeholder="username" autocomplete="off" oninput="onComposeToInput()">
+          <div id="cm-to-suggest" class="mention-suggest" style="display:none; position:static; margin-top:2px;"></div>
+        </td></tr>
+        <tr><td>Subject:</td><td><input id="cm-subject" class="input" maxlength="200"></td></tr>
+      </table>
+      <div class="rt-toolbar">
+        <button onclick="rtCmd('bold')"><b>B</b></button>
+        <button onclick="rtCmd('italic')"><i>I</i></button>
+        <button onclick="rtCmd('underline')"><u>U</u></button>
+        <select onchange="rtCmd('fontName', this.value); this.selectedIndex=0">
+          <option>Font…</option>
+          <option value="Tahoma">Tahoma</option>
+          <option value="Trebuchet MS">Trebuchet MS</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Comic Sans MS">Comic Sans MS</option>
+          <option value="Impact">Impact</option>
+          <option value="Georgia">Georgia</option>
+        </select>
+        <select onchange="rtCmd('fontSize', this.value); this.selectedIndex=0" title="Size">
+          <option>Size…</option>
+          <option value="1">Tiny</option>
+          <option value="2">Small</option>
+          <option value="3">Normal</option>
+          <option value="4">Medium</option>
+          <option value="5">Large</option>
+          <option value="6">XL</option>
+          <option value="7">Huge</option>
+        </select>
+        <button onclick="rtCmd('formatBlock', '<h2>')" title="Title — applies to the whole line"><b>T</b></button>
+        <button onclick="rtCmd('formatBlock', '<h4>')" title="Subtitle"><b>t</b></button>
+        <button onclick="rtCmd('formatBlock', '<p>')"  title="Body">P</button>
+        <button onclick="rtCmd('formatBlock', '<blockquote>')" title="Quote">&ldquo;</button>
+        <input type="color" onchange="rtCmd('foreColor', this.value)" title="Text color">
+        <button onclick="composeAttachImage()" title="Attach image">&#128247;</button>
+        <button onclick="composeAttachGiphy()" title="Search Giphy">&#127916;</button>
+        <button onclick="composeWrapClass('jiggle')"     title="Jiggle selected text">~ Jiggle</button>
+        <button onclick="composeWrapClass('dance')"      title="Dance selected text">&#9835; Dance</button>
+        <button onclick="composeWrapClass('nausea-text')" title="Nausea-fy selected text">&#127765; Nausea</button>
+        <button id="cm-emoji-btn" onclick="KluxEmoji.toggle({ editor: el('cm-body'), anchor: this })" title="Emoji">&#128512;</button>
+      </div>
+      <div id="cm-body" class="rt-editor" contenteditable="true" spellcheck="true"
+           data-placeholder="Type your message — use the toolbar for formatting, images, GIFs…"></div>
+      <input type="file" id="cm-image-file" accept="image/*" style="display:none" onchange="onComposeImagePicked()">
+      <div class="msg" id="cm-msg"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="sendCompose()">Send &#10148;</button>
+        <button class="btn" onclick="closeCompose()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== GIPHY PICKER FOR DM ============== -->
+<div id="dm-giphy-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width:600px; max-height:80vh; overflow:hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#128269; Pick a GIF for your message</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeDmGiphy()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div style="display:flex; gap:6px; margin-bottom:8px">
+        <input id="dmgq" class="input" placeholder="Search Giphy..." onkeydown="if(event.key==='Enter') dmGiphySearch()">
+        <button class="btn primary" onclick="dmGiphySearch()">Search</button>
+      </div>
+      <div id="dmgmsg" class="msg"></div>
+      <div id="dmgres" class="giphy-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== DEBUG CONSOLE ============== -->
+<div id="debug-dialog" class="modal-backdrop" style="display:none">
+  <div class="window">
+    <div class="title-bar">
+      <span class="title-text">&#x2699; Dev Debug Console</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeDebugConsole()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body">
+      <div id="debug-out" class="debug-out"></div>
+      <div class="debug-in-row">
+        <input id="debug-input" class="debug-input" autocomplete="off" placeholder="type a command; try: help" onkeydown="onDebugKey(event)">
+      </div>
+      <div class="debug-hint">Commands here (launcher): help, clear, syntaxcheck, debug. In-chat commands (ban/kick/mute/mod/impersonate) work from the chat room's debug console.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============== FLAG PICKER ============== -->
+<div id="flag-dialog" class="modal-backdrop" style="display:none">
+  <div class="window" style="width: 380px; max-height: 70vh; overflow:hidden; display:flex; flex-direction:column;">
+    <div class="title-bar">
+      <span class="title-text">&#127988; Pick your flag</span>
+      <div class="title-buttons">
+        <button class="tb-btn close" onclick="closeFlagDialog()">&#10005;</button>
+      </div>
+    </div>
+    <div class="window-body" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <input id="flag-search" class="input" placeholder="Search country..." oninput="filterFlags()" autocomplete="off">
+      <div id="flag-list" class="flag-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="klux-emoji.js"></script>
+<script src="klux-rich-insert.js"></script>
+<script src="klux-osinfo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

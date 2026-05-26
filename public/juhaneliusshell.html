@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JuhaneliusShell</title>
+<link rel="stylesheet" href="style.css">
+<script src="klux-config.js"></script>
+<script src="kos-boot.js"></script>
+</head>
+<body class="bg-clouds">
+<script>if (window.parent !== window) document.documentElement.classList.add('in-os-window');</script>
+
+<div class="window juhanelius-window maximized">
+  <div class="title-bar juhanelius-titlebar">
+    <span class="title-text">&#129418; JuhaneliusShell &mdash; dev only</span>
+  </div>
+  <div class="window-body juhanelius-body">
+    <div id="ju-locked" class="juhanelius-locked" style="display:none">
+      <div class="ju-locked-fox">&#129418;</div>
+      <div class="ju-locked-title">Access denied.</div>
+      <div class="ju-locked-sub">JuhaneliusShell is reserved for the developer.</div>
+    </div>
+    <div id="ju-shell" class="juhanelius-shell" style="display:none">
+      <div id="ju-out" class="ju-out"></div>
+      <div class="ju-prompt-row">
+        <span class="ju-prompt">fox<span style="color:#7DBCFB">@</span>kluxos<span style="color:#7DBCFB"> $</span></span>
+        <input id="ju-input" class="ju-input" autocomplete="off" spellcheck="false"
+               onkeydown="onJuKey(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="emoji-data.js"></script>
+<script src="juhaneliusshell.js"></script>
+</body>
+</html>
